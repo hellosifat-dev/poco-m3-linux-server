@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Sampan OS">
+  <!-- same shapes as in native/rootfs/usr/local/lib/phone-screen/brand.py -->
+  <path d="M4.04 40.10A46 46 0 1 0 95.96 40.10A51 51 0 0 1 4.04 40.10Z" fill="#123a5c"/>
+  <path d="M38 12L62 32L38 52" fill="none" stroke="#c92a20" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

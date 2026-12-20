@@ -8,14 +8,23 @@
    `rmtfs -r` keeps writes in memory, so the modem partitions stay unchanged.
 4. `usb-gadget` makes the phone a USB network card. `grow-root` enlarges the file system once.
 
-Kernel: postmarketOS package `linux-nura-qcom-sm61x5` 7.2.3. Our device tree leaves out the display,
+Kernel: postmarketOS package `linux-nura-qcom-sm61x5` 7.2.3. Our device tree leaves out
 touch, sound and cameras.
 
 5. `nftables` is the firewall, `zram-swap` adds compressed swap in memory, `wifi-watch.timer` checks every
    minute that the router answers.
 
+6. The screen keeps the mode that the bootloader set. The device tree describes its picture memory as a
+   `simple-framebuffer`, so the kernel draws its text console there. `init` shows `splash.gz`, then
+   `phone-screen.service` opens a tmux session on it. `screen-button.service` reads the buttons.
+
 ## What was learned
 
+- **The screen turns black unless its clocks are held.** The clock driver slows the display clock to
+  19.2 MHz when it starts, and unused clocks are switched off later. The framebuffer node holds them.
+- The POCO picture of the first seconds is inside `imagefv`, which is signed by Xiaomi and checked at
+  start (secure boot). Leave it alone: a changed file can stop the phone from starting.
+- Ubuntu switches off at a short press of Power; `power-button.conf` changes that.
 - **`recovery` must keep Xiaomi's image.** With another image in it, the bootloader refused to start
   Linux and stayed in fastboot. `super`, `cust` and `cache` can be empty.
 - **`dtbo` must be erased,** or the bootloader changes our device tree.

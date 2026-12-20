@@ -1,12 +1,14 @@
 # সার্ভার কীভাবে ব্যবহার করবেন
 
-ফোনে Android নেই, সরাসরি Ubuntu 24.04 চলে। ফোন চালু হলে server নিজেই ওঠে। Screen কাজ করে না।
+ফোনে Android নেই, সরাসরি Ubuntu 24.04 চলে। ফোন চালু হলে server নিজেই ওঠে। Screen-এ server-এর অবস্থা আর terminal দেখা যায়।
 
 ```sh
 ssh USER@ADDRESS        # Wi-Fi দিয়ে, address router-এ দেখা যায়
 ssh USER@172.16.42.1    # USB cable দিয়ে
 ```
 
+- Volume button দিয়ে ট্যাব বদলায়, Power একবার চাপলে screen-এর আলো on/off হয়। Touch কাজ করে না।
+- `phone-screen` command দিলে computer থেকে যা লিখবেন, ফোনের screen-এও তা দেখা যাবে।
 - ফোন USB বা চার্জারে লাগানো রাখুন। ব্যাটারি বেশি ভরলে charging নিজে থামে।
 - মাঝে মাঝে দেখুন ব্যাটারি ফুলছে কিনা। ফোন ঢেকে রাখবেন না।
 - SSH private key কাউকে দেবেন না। ওটাই server-এ ঢোকার একমাত্র চাবি।

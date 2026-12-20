@@ -22,6 +22,53 @@
 	qcom,msm-id = <QCOM_ID_SM6115 0x10000>;
 	qcom,board-id = <0x22 0x00>;
 
+
+	/*
+	 * Text console on the picture memory that the bootloader leaves running. The clocks, the
+	 * power domains and the MDP rate must be held here: the clock driver slows the MDP clock
+	 * to 19.2 MHz when it starts, and unused clocks are switched off later.
+	 */
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		framebuffer0: framebuffer@5c000000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0 0x5c000000 0x0 (1080 * 2340 * 4)>;
+			width = <1080>;
+			height = <2340>;
+			stride = <(1080 * 4)>;
+			format = "a8r8g8b8";
+			clocks = <&gcc GCC_DISP_AHB_CLK>,
+				 <&gcc GCC_DISP_HF_AXI_CLK>,
+				 <&gcc GCC_DISP_THROTTLE_CORE_CLK>,
+				 <&dispcc DISP_CC_MDSS_AHB_CLK>,
+				 <&dispcc DISP_CC_MDSS_NON_GDSC_AHB_CLK>,
+				 <&dispcc DISP_CC_MDSS_MDP_CLK>,
+				 <&dispcc DISP_CC_MDSS_MDP_LUT_CLK>,
+				 <&dispcc DISP_CC_MDSS_VSYNC_CLK>,
+				 <&dispcc DISP_CC_MDSS_BYTE0_CLK>,
+				 <&dispcc DISP_CC_MDSS_BYTE0_INTF_CLK>,
+				 <&dispcc DISP_CC_MDSS_PCLK0_CLK>,
+				 <&dispcc DISP_CC_MDSS_ESC0_CLK>;
+			assigned-clocks = <&dispcc DISP_CC_MDSS_MDP_CLK_SRC>;
+			assigned-clock-rates = <384000000>;
+			power-domains = <&dispcc MDSS_GDSC>, <&rpmpd SM6115_VDDCX>;
+			required-opps = <0>, <&rpmpd_opp_nom>;
+		};
+	};
+
+	/* Starts at the brightness that the bootloader sets; 0 also switches the driver chip off */
+	backlight {
+		compatible = "pwm-backlight";
+		pwms = <&pm6125_pwm 2 100000>;
+		enable-gpios = <&tlmm 99 GPIO_ACTIVE_HIGH>;
+		brightness-levels = <0 4095>;
+		num-interpolated-steps = <255>;
+		default-brightness-level = <128>;
+	};
+
 	gpio-keys {
 		compatible = "gpio-keys";
 		pinctrl-0 = <&vol_up_n>;
@@ -335,6 +382,21 @@
 
 &xo_board {
 	clock-frequency = <19200000>;
+};
+
+/*
+ * The PM6125 has one PWM, at 0xb300. The driver does not know this chip; the PM8994 has the same
+ * block at that address as its third channel, and only that one is used.
+ */
+&spmi_bus {
+	pmic@1 {
+		pm6125_pwm: pwm {
+			compatible = "qcom,pm8994-lpg";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			#pwm-cells = <2>;
+		};
+	};
 };
 
 /* Charger block: only the charging on/off switch is driven, see charge-limit/ */

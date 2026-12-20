@@ -6,7 +6,9 @@ rm -rf "$R"; mkdir -p "$R"; tar -xzpf "$DATA/inputs/ubuntu-root.tar.gz" -C "$R" 
 
 # files of this repository
 (cd "$NATIVE/rootfs"; find . -type f) | while read -r f; do install -D -o root -g root -m 644 "$NATIVE/rootfs/$f" "$R/$f"; done
-chmod 755 "$R"/usr/local/sbin/*; setcap cap_net_raw+ep "$R/usr/bin/ping"
+chmod 755 "$R"/usr/local/bin/* "$R"/usr/local/sbin/* "$R"/usr/local/lib/phone-screen/{font,pages}.py "$R/etc/update-motd.d/00-sampan"
+chmod -x "$R"/etc/update-motd.d/{00-header,10-help-text,50-motd-news,60-unminimize}   # the greeting of Ubuntu
+setcap cap_net_raw+ep "$R/usr/bin/ping"
 
 # kernel modules and Wi-Fi firmware
 rm -rf "$R/usr/lib/modules/$V"; mkdir -p "$R/usr/lib/modules"; cp -r "$W/kpkg/usr/lib/modules/$V" "$R/usr/lib/modules/"
@@ -48,13 +50,13 @@ rm -f "$R/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$R/et
 sc() { systemctl --root="$R" "$@" 2>/dev/null; }
 for u in systemd-networkd systemd-resolved systemd-timesyncd wpa_supplicant@wlan0 docker usb-gadget grow-root \
          nftables zram-swap wifi-watch.timer \
-         citrus-rmtfs citrus-tqftpserv citrus-modem charge-limit; do
+         citrus-rmtfs citrus-tqftpserv citrus-modem charge-limit phone-screen screen-button; do
     sc enable $u || true; [ "$(sc is-enabled $u)" = enabled ] || { echo "not enabled: $u" >&2; exit 1; }
 done
 # ssh.service instead of the socket
 mkdir -p "$U/multi-user.target.wants"; rm -f "$U/sockets.target.wants/ssh.socket" "$U/ssh.service.requires/ssh.socket"
 ln -sf /usr/lib/systemd/system/ssh.service "$U/multi-user.target.wants/ssh.service"; ln -sf /usr/lib/systemd/system/ssh.service "$U/sshd.service"
-for u in wpa_supplicant rmtfs tqftpserv; do sc disable $u || true; done
+for u in wpa_supplicant rmtfs tqftpserv getty@tty1; do sc disable $u || true; done
 rm -f "$U/multi-user.target.wants/ufw.service"   # older base archives contain it; nftables is used
 sc mask rmtfs.service tqftpserv.service sleep.target suspend.target hibernate.target systemd-networkd-wait-online.service
 sc set-default multi-user.target

@@ -1,0 +1,48 @@
+#!/bin/bash
+# The terminal on the phone's screen is a tmux session that can be used from a computer.
+L=/usr/local/lib/phone-screen
+t() { tmux -L phone "$@"; }
+usage() { cat <<'END'
+phone-screen              open the phone's terminal here; what you type shows on the phone
+                          (leave: Ctrl-b, then d)
+phone-screen run COMMAND  run a command on the phone's screen
+phone-screen tab NAME     show a tab: Home, Apps, Monitor, Network, Logs or Help
+phone-screen light N      brightness, 0 (off) to 100
+phone-screen theme NAME   sampan (light) or ubuntu (dark)
+Buttons of the phone: Power switches the light, Volume changes the tab.
+END
+}
+
+start() {
+    t has-session 2>/dev/null && return
+    local shell="exec bash --rcfile $L/bashrc"
+    t -f $L/tmux.conf new-session -d -x 67 -y 73 -s phone -n Home "$shell"
+    t split-window -b -d -l 36 -t phone:Home "while :; do $L/pages.py Home; sleep 2; done"
+    for p in Apps Monitor Network Logs Help; do
+        t new-window -d -n $p "while :; do $L/pages.py $p; sleep 2; done"
+    done
+}
+
+# Prints the colours of the theme for the Linux console.
+colours() {
+    local i=0 c
+    for c in $(grep -v '^#' "$L/themes/$(cat ~/.config/phone-screen-theme 2>/dev/null || echo sampan)"); do
+        printf '\e]P%X%s' $i $c; i=$((i + 1))
+    done
+    printf '\e[0m\e[2J'
+}
+
+case $1 in
+    --colours) colours;;
+    --show) colours; start; exec tmux -L phone attach -f read-only;;   # on the phone, where nothing can be typed
+    "") start; exec tmux -L phone attach -f ignore-size;;
+    run) shift; start; t select-window -t phone:Home; t send-keys -t phone:Home.1 -l -- "$*"; t send-keys -t phone:Home.1 Enter;;
+    tab) t select-window -t "phone:${2:?name of the tab}";;
+    theme) [[ $2 =~ ^[a-z]+$ ]] && [ -f "$L/themes/$2" ] || { echo "Themes: $(ls $L/themes | paste -sd" ")"; exit 1; }
+        mkdir -p ~/.config; echo "$2" > ~/.config/phone-screen-theme
+        colours | sudo tee /dev/tty1 > /dev/null; sudo setfont -C /dev/tty1 /run/phone-screen/font.psf; sleep 0.2; t refresh-client -t /dev/tty1;;
+    light) b=/sys/class/backlight/backlight; [[ $2 =~ ^[0-9]+$ ]] && [ "$2" -le 100 ] || { usage; exit 1; }
+        echo $(($2 * $(cat $b/max_brightness) / 100)) | sudo tee $b/brightness > /dev/null
+        echo 0 | sudo tee $b/bl_power > /dev/null;;
+    *) usage;;
+esac

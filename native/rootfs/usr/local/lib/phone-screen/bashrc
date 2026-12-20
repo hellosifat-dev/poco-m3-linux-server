@@ -1,0 +1,5 @@
+# shell of the terminal on the phone's screen
+[ -f ~/.bashrc ] && . ~/.bashrc
+PS1='\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
+alias ls='ls --color=auto' grep='grep --color=auto'
+printf '\e[90mType here from a computer: ssh, then phone-screen\e[0m\n'

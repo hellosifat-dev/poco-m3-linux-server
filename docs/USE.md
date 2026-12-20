@@ -28,7 +28,32 @@ Ubuntu installs security updates by itself. The kernel is not updated that way: 
 
 `/srv/apps` belongs to your user: a good place for one folder per app, each with its `compose.yaml`.
 
-On the same network the server also answers to its name, for example `pocom3.local`.
+On the same network the server also answers to its name, for example `sampan.local`.
+
+## Screen
+
+The screen shows the state of the server and a terminal. It has no touch; use the buttons:
+
+| Button | Does |
+|---|---|
+| Volume | Next or previous tab: Home, Apps, Monitor, Network, Logs, Help |
+| Power, short | Light on or off |
+| Power, held for 5 seconds | Shuts the server down |
+
+Over SSH, `phone-screen` opens the same terminal: what you type appears on the phone. Leave with Ctrl-b, then d.
+
+```sh
+phone-screen run "docker ps"   # run a command on the screen
+phone-screen tab Logs          # show a tab
+phone-screen light 40          # brightness in percent
+phone-screen theme ubuntu      # dark; the light one is called sampan
+```
+
+`sampan` shows the logo and the state of the server in any terminal, also at every login. The system calls
+itself Sampan OS; its packages and updates are those of Ubuntu 24.04, and programs still see `ID=ubuntu`.
+
+Anyone near the phone can read the screen. Switch the light off if that matters. The name, the logo and
+the colours are in `/usr/local/lib/phone-screen`.
 
 ## Battery
 

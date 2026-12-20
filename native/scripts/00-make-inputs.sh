@@ -28,7 +28,7 @@ in_root apt-get -q -y dist-upgrade > "$T/log" || { tail -20 "$T/log"; exit 1; }
 PACKAGES="systemd systemd-sysv systemd-resolved systemd-timesyncd dbus udev kmod zstd
   openssh-server sudo wpasupplicant iw wireless-regdb iproute2 iputils-ping netbase nftables iptables
   ca-certificates curl wget nano less htop git tmux rsync bash-completion man-db
-  unattended-upgrades e2fsprogs dosfstools locales tzdata cron logrotate
+  unattended-upgrades e2fsprogs dosfstools locales tzdata cron logrotate kbd python3 python3-pil fonts-ubuntu
   rmtfs tqftpserv qrtr-tools docker.io docker-compose-v2 docker-buildx"
 in_root apt-get -q -y install --no-install-recommends $PACKAGES > "$T/log" || { tail -20 "$T/log"; exit 1; }
 in_root dpkg --audit

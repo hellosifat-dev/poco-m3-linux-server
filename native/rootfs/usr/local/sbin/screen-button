@@ -1,0 +1,36 @@
+#!/usr/bin/python3
+"""Buttons of the phone: Power switches the light of the screen, Volume changes the tab."""
+import glob
+import select
+import struct
+import subprocess
+
+EVENT = struct.Struct("llHHi")
+EV_KEY, DOWN, UP, POWER = 1, 114, 115, 116
+LIGHT = "/sys/class/backlight/backlight/bl_power"
+
+
+def light(on):
+    with open(LIGHT, "w") as f:
+        f.write("0" if on else "4")
+
+
+def is_on():
+    with open(LIGHT) as f:
+        return f.read().strip() == "0"
+
+
+paths = [p for p in glob.glob("/dev/input/by-path/*-event") if any(x in p for x in ("pwrkey", "resin", "gpio-keys"))]
+buttons = [open(p, "rb", buffering=0) for p in paths]
+while True:
+    for button in select.select(buttons, [], [])[0]:
+        _, _, kind, code, value = EVENT.unpack(button.read(EVENT.size))
+        if (kind, value) != (EV_KEY, 1):
+            continue
+        if code == POWER:
+            light(not is_on())
+        elif code in (UP, DOWN):
+            if is_on():
+                subprocess.run(["tmux", "-S", "/tmp/tmux-1000/phone",
+                                "next-window" if code == UP else "previous-window", "-t", "phone"], check=False)
+            light(True)

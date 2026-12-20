@@ -19,7 +19,8 @@ Tested on one phone on 2026-12-20, with a fresh installation made by these scrip
 | Fixed address, firewall, Wi-Fi that reconnects by itself | Works |
 | Charging stops before the battery is full | Works |
 | Rescue system in memory, SSH over USB | Works |
-| Screen, touch, sound, camera, mobile network, Bluetooth | Not working or not tried |
+| Terminal and server state on the screen, Power and Volume buttons | Works |
+| Touch, sound, camera, mobile network, Bluetooth | Not working or not tried |
 | Running for weeks | Not tested |
 
 The phone has 4 GB of memory (3.5 GB usable) and, in the 64 GB model, 44 GB of free space.
@@ -43,6 +44,7 @@ everyone builds their own.
 | `native/boot` | First program after the kernel; also the rescue system |
 | `native/rootfs` | Files added to Ubuntu |
 | `native/scripts` | Build scripts, numbered in order |
+| `docs/design` | Logo |
 | `scripts` | Health check for the running server |
 
 ## Thanks
@@ -51,6 +53,7 @@ everyone builds their own.
 - [HJD-Dev365/lime-mainline](https://github.com/HJD-Dev365/lime-mainline), the port for the related
   Redmi 9T that our device tree is derived from
 - [linux-msm](https://github.com/linux-msm) for `rmtfs`, `tqftpserv` and `qrtr`
+- The screen uses the [Ubuntu Mono](https://design.ubuntu.com/font) font, installed from Ubuntu's packages
 
 ## License
 

@@ -3,7 +3,7 @@
 set -eo pipefail; . "$(dirname "$0")/env.sh"; umask 022
 R=$W/root; rm -rf "$R"; mkdir -p "$R"; tar -xpf "$DATA/inputs/rescue-root.tar" -C "$R" --numeric-owner
 aarch64-linux-gnu-gcc -static -Os -o "$R/sbin/reboot-mode" "$NATIVE/boot/reboot-mode.c"
-install -m755 "$NATIVE/boot/init" "$R/init"
+install -m755 "$NATIVE/boot/init" "$R/init"; install -m644 "$NATIVE/boot/splash.gz" "$R/splash.gz"
 install -d -m700 "$R/root" "$R/root/.ssh"; install -m600 "$SSH_PUBLIC_KEY" "$R/root/.ssh/authorized_keys"
 
 # the kernel modules the rescue system needs
@@ -31,7 +31,7 @@ make_image() { # file, extra kernel options
     PYTHONPATH=$W/stub mkbootimg --header_version 2 --pagesize 4096 --base 0 \
         --kernel_offset 0x8000 --ramdisk_offset 0x1000000 --second_offset 0xf00000 --tags_offset 0x100 --dtb_offset 0x1f00000 \
         --os_version 13.0.0 --os_patch_level 2023-07 \
-        --cmdline "console=tty0 loglevel=5 log_buf_len=2M panic=15 rdinit=/init$2" \
+        --cmdline "console=tty0 loglevel=3 systemd.show_status=auto vt.global_cursor_default=0 log_buf_len=2M panic=15 rdinit=/init$2" \
         --kernel "$W/Image" --ramdisk "$W/initramfs.gz" --dtb "$W/citrus.dtb" -o "$1"; }
 make_image "$DATA/images/citrus-boot.img" ""
 make_image "$DATA/images/citrus-rescue.img" " citrus.rescue"

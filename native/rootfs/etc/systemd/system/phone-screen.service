@@ -1,0 +1,29 @@
+[Unit]
+Description=Terminal on the phone's screen
+After=systemd-user-sessions.service console-setup.service getty@tty1.service
+Conflicts=getty@tty1.service
+ConditionPathExists=/dev/fb0
+[Service]
+RuntimeDirectory=phone-screen
+# the user made by 50-root-image.sh
+User=1000
+WorkingDirectory=~
+Environment=TERM=linux LANG=C.UTF-8
+# keep kernel messages (except emergencies) and the start messages of systemd off the terminal
+ExecStartPre=+/usr/bin/dmesg -n 1
+ExecStartPre=+/usr/bin/kill -s RTMIN+21 1
+ExecStartPre=-+/usr/local/lib/phone-screen/font.py /run/phone-screen
+# colours first: setfont paints the edge of the screen with them
+ExecStartPre=-/usr/local/bin/phone-screen --colours
+ExecStartPre=-+/usr/bin/setfont -C /dev/tty1 /run/phone-screen/font.psf
+ExecStart=/usr/local/bin/phone-screen --show
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+SuccessExitStatus=1
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

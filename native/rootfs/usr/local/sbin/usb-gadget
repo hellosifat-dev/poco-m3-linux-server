@@ -7,7 +7,7 @@ G=/sys/kernel/config/usb_gadget/g1
 mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409 $G/functions/ncm.usb0
 echo 0x1d6b > $G/idVendor; echo 0x0104 > $G/idProduct
 cat /etc/hostname > $G/strings/0x409/serialnumber
-echo PocketLinux > $G/strings/0x409/manufacturer; echo "Poco M3 server" > $G/strings/0x409/product
+echo "Sampan OS" > $G/strings/0x409/manufacturer; echo "Sampan OS server" > $G/strings/0x409/product
 echo 1 > $G/os_desc/use; echo 0xcd > $G/os_desc/b_vendor_code; echo MSFT100 > $G/os_desc/qw_sign
 echo WINNCM > $G/functions/ncm.usb0/os_desc/interface.ncm/compatible_id
 # the addresses can only be set before the function is linked

@@ -8,6 +8,7 @@ mount -t configfs none /sys/kernel/config; mount -t debugfs none /sys/kernel/deb
 parts() { mkdir -p /dev/disk/by-partlabel; for u in /sys/class/block/sd*; do n=$(sed -n s/^PARTNAME=//p $u/uevent); [ -n "$n" ] && ln -sf /dev/$(basename $u) /dev/disk/by-partlabel/$n; done; }
 for i in $(seq 30); do parts; [ -e /dev/disk/by-partlabel/userdata ] && break; sleep 0.5; done
 if ! grep -q citrus.rescue /proc/cmdline; then
+	zcat /splash.gz > /dev/fb0 2>/dev/null
 	ROOT=$(readlink -f /dev/disk/by-partlabel/userdata); mkdir -p /mnt/root
 	e2fsck -p $ROOT >/run/fsck.log 2>&1
 	if mount -t ext4 -o noatime $ROOT /mnt/root && [ -x /mnt/root/usr/lib/systemd/systemd ]; then
@@ -17,6 +18,7 @@ if ! grep -q citrus.rescue /proc/cmdline; then
 		exec switch_root /mnt/root /sbin/init
 	fi
 fi
+printf '\033c\n\n\n  Rescue system\n\n  ssh root@172.16.42.1 over the USB cable\n' > /dev/tty0
 hostname citrus-rescue; exec >/run/test.log 2>&1; set -x
 # dead-man switch: back to fastboot unless somebody logs in and creates /run/stay
 ( sleep 900; [ -e /run/stay ] || reboot-mode bootloader ) &
