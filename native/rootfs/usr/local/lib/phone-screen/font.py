@@ -107,20 +107,21 @@ def cells(width, height, pixel):
     return rows
 
 
-big = typeface(54, BIG)
+big = typeface(84, BIG)
+tag = typeface(25, "/usr/share/fonts/opentype/inter/Inter-Medium.otf")
 LOGO = 8                # rows of the logo; it is twice as many characters wide
 
 
-def name(string, track=-2):
-    """A word set like the start animation: proportional, tight, as wide as it needs."""
-    width = round(sum(big.getlength(c) + track for c in string)) + 4
-    image = Image.new("1", ((width + 15) // 16 * 16, 64))
+def word(string, face, rows, base, track=0):
+    """Text set like the start animation, proportional, as a picture as wide as it needs."""
+    width = round(sum(face.getlength(c) + track for c in string)) + 4
+    image = Image.new("1", ((width + 15) // 16 * 16, rows * H))
     draw = ImageDraw.Draw(image)
     draw.fontmode = "1"
     x = 0
     for letter in string:
-        draw.text((x, 50), letter, 1, font=big, anchor="ls")
-        x += big.getlength(letter) + track
+        draw.text((x, base), letter, 1, font=face, anchor="ls")
+        x += face.getlength(letter) + track
     return image
 
 
@@ -129,12 +130,17 @@ def part(x, y):
     return logo((x + 0.5) / scale, (y + 0.5) / scale)
 
 
-# the name of the maker, as in the start animation; "sail" marks the characters that get the second colour
-names = [name("".join(MAKER)), name(".")]
+def picture(image):
+    return cells(image.width // 16, image.height // H, lambda a, b: image.getpixel((a, b)))
+
+
+# the maker's name and the line under it, as in the start animation; "sail" marks the characters that
+# get the second colour
 art = {"logo": cells(LOGO * 2, LOGO, part),
        "sail": [[any(part(cx * W + x, cy * H + y) == SAIL for x in range(0, W, 2) for y in range(0, H, 2))
                  for cx in range(LOGO * 2)] for cy in range(LOGO)],
-       "name": [cells(image.width // 16, 2, lambda a, b, image=image: image.getpixel((a, b))) for image in names]}
+       "name": [picture(word("".join(MAKER), big, 3, 76, -3)), picture(word(".", big, 3, 76))],
+       "tag": [picture(word("A pocket home for everything you ", tag, 1, 24)), picture(word("build.", tag, 1, 24))]}
 
 with open(f"{OUT}/font.psf", "wb") as f:
     f.write(struct.pack("<8I", 0x864AB572, 0, 32, 1, COUNT, W // 8 * H, H, W) + b"".join(glyphs))

@@ -218,31 +218,31 @@ def top_bar(facts):
 
 
 def home(load, facts, art):
-    def fact(name, value):
-        return paint(f"{name:<8}", DIM) + (value if "\033" in value else paint(value, WHITE))
+    def fact(name, value, colour=WHITE):
+        return paint(f"{name:<8}", ORANGE) + (value if "\033" in value else paint(value, colour))
 
-    health = paint("all services run", GREEN) if not facts.failed else paint(f"{facts.failed} failed", RED)
+    health = paint("● all services run", GREEN) if not facts.failed else paint(f"● {facts.failed} failed", RED)
     side = [paint(a, WHITE) + paint(b, ORANGE) for a, b in zip(*art["name"])]
-    side += [paint("✳ B Y  S I F A T", ORANGE),
-             paint("A pocket home for everything you ", DIM) + paint("build", ORANGE) + paint(".", DIM),
-             fact("System", facts.system), fact("Host", f"{platform.node()} · {facts.address}"),
-             fact("Up", f"{running()} · {len(facts.sessions)} on SSH"), fact("Health", health)]
+    side += [paint(a, DIM) + paint(b, ORANGE) for a, b in zip(*art.get("tag", [[""], [""]]))]
+    side += ["", fact("System", facts.system), fact("Host", platform.node() + paint(" · ", DIM) + paint(facts.address, CYAN)),
+             fact("Up", running() + paint(" · ", DIM) + paint(f"{len(facts.sessions)} on SSH", YELLOW)), fact("Health", health)]
     picture = ["".join(paint(c, ORANGE if sail else WHITE) for c, sail in zip(*row)) for row in zip(art["logo"], art["sail"])]
+    picture = [" " * 16] + picture + [" " * 16] * (len(side) - len(picture) - 1)
     out = [""] + [a + "   " + b for a, b in zip(picture, side)] + [""]
 
-    def small(name, part, text, color=None):
-        return f"{name:<8}" + bar(part, 9, color or level(part)) + " " + paint(text, WHITE)
+    def small(name, part, text, color, warn=True):
+        return paint(f"{name:<8}", DIM) + bar(part, 9, RED if warn and part > 0.85 else color) + " " + paint(text, WHITE)
 
     m = {k: int(v.split()[0]) for k, v in (x.split(":") for x in read("/proc/meminfo").splitlines())}
     used, d, volt = m["MemTotal"] - m["MemAvailable"], shutil.disk_usage("/"), facts.volts
-    system = [small("CPU", load.cores[0], f"{load.cores[0] * 100:.0f}% {heat()}°C"),
-              small("Memory", used / m["MemTotal"], f"{used / 1048576:.1f}/{m['MemTotal'] / 1048576:.1f} GB"),
-              small("Disk", d.used / d.total, f"{d.free / 1e9:.0f} GB free"),
-              small("Battery", (volt - 3.4) / 1.0, f"{volt:.2f} V", GREEN if volt > 3.6 else RED)]
+    system = [small("CPU", load.cores[0], f"{load.cores[0] * 100:.0f}% {heat()}°C", CYAN),
+              small("Memory", used / m["MemTotal"], f"{used / 1048576:.1f}/{m['MemTotal'] / 1048576:.1f} GB", BLUE),
+              small("Disk", d.used / d.total, f"{d.free / 1e9:.0f} GB free", YELLOW),
+              small("Battery", (volt - 3.4) / 1.0, f"{volt:.2f} V", GREEN if volt > 3.6 else RED, warn=False)]
     signal = f"{facts.signal} dBm" if facts.signal is not None else "none"
     network = [f"↓ {speed(load.rates[0]):<9}" + graph(load.down, 17, CYAN),
                f"↑ {speed(load.rates[1]):<9}" + graph(load.up, 17, ORANGE),
-               paint(f"{'Wi-Fi':<8}", DIM) + paint(signal, WHITE),
+               paint(f"{'Wi-Fi':<8}", DIM) + paint(signal, GREEN if (facts.signal or -99) > -65 else YELLOW),
                paint(f"{'Charge':<8}", DIM) + paint("charging" if facts.charging else "on hold", WHITE)]
     out += pair(("System", system), ("Network", network))
     out += box("Services", ["  ".join(f"{dot('running' if state == 'active' else state)} {name}" for name, state in facts.services)])
@@ -365,7 +365,7 @@ def main():
     try:
         art = json.loads(read("/run/phone-screen/art.json"))
     except ValueError:
-        art = {"logo": [" " * 16] * 8, "sail": [[0] * 16] * 8, "name": [["", "CogNova"], ["", "."]]}
+        art = {"logo": [" " * 16] * 8, "sail": [[0] * 16] * 8, "name": [["", "CogNova"], ["", "."]], "tag": [["A pocket home for everything you "], ["build."]]}
     page = {"Home": home, "Apps": apps, "Monitor": monitor, "Network": network, "Logs": logs, "Help": help_page}[PAGE]
     load, facts, height = Load(), Facts(), 0
     sys.stdout.write("\033[?25l\033[2J")
