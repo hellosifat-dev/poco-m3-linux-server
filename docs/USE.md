@@ -30,6 +30,16 @@ Ubuntu installs security updates by itself. The kernel is not updated that way: 
 
 On the same network the server also answers to its name, for example `server-m3.local`.
 
+So that `ssh USER@server-m3` (or the fixed address) uses the right key without options, add to
+`~/.ssh/config` on your computer:
+
+```
+Host server-m3 server-m3.local FIXED_ADDRESS
+    HostName FIXED_ADDRESS
+    IdentityFile ~/.ssh/YOUR_KEY
+    IdentitiesOnly yes
+```
+
 ## Screen
 
 The screen shows the state of the server and a terminal. It has no touch; use the buttons:
