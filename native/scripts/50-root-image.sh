@@ -30,10 +30,19 @@ echo "$SERVER_USER ALL=(ALL) NOPASSWD: ALL" > "$R/etc/sudoers.d/$SERVER_USER"; c
 echo "AllowUsers $SERVER_USER" >> "$R/etc/ssh/sshd_config.d/10-pocketlinux.conf"
 
 # Wi-Fi: only the derived key is stored, not the password
-key=$(WIFI_SSID=$WIFI_SSID WIFI_PASSWORD=$WIFI_PASSWORD python3 -c 'import hashlib,os;e=os.environb;print(hashlib.pbkdf2_hmac("sha1",e[b"WIFI_PASSWORD"],e[b"WIFI_SSID"],4096,32).hex())')
-ssid=$(printf %s "$WIFI_SSID" | od -An -v -tx1 | tr -d ' \n')
+wifi_network() {  # name, password, priority
+	local key ssid
+	key=$(WIFI_SSID=$1 WIFI_PASSWORD=$2 python3 -c 'import hashlib,os;e=os.environb;print(hashlib.pbkdf2_hmac("sha1",e[b"WIFI_PASSWORD"],e[b"WIFI_SSID"],4096,32).hex())')
+	ssid=$(printf %s "$1" | od -An -v -tx1 | tr -d ' \n')
+	printf 'network={\n\tssid=%s\n\tpsk=%s\n\tpriority=%s\n}\n' "$ssid" "$key" "$3"
+}
 mkdir -p "$R/etc/wpa_supplicant"
-(umask 077; printf 'ctrl_interface=/run/wpa_supplicant\nupdate_config=0\ncountry=%s\nnetwork={\n\tssid=%s\n\tpsk=%s\n}\n' "$WIFI_COUNTRY" "$ssid" "$key" > "$R/etc/wpa_supplicant/wpa_supplicant-wlan0.conf")
+(umask 077
+ printf 'ctrl_interface=/run/wpa_supplicant\nupdate_config=0\ncountry=%s\n' "$WIFI_COUNTRY"
+ wifi_network "$WIFI_SSID" "$WIFI_PASSWORD" 2
+ # a second network on the same router (for example its other band) is used when the first is out of reach
+ [ -z "${WIFI_SSID2:-}" ] || wifi_network "$WIFI_SSID2" "$WIFI_PASSWORD2" 1
+) > "$R/etc/wpa_supplicant/wpa_supplicant-wlan0.conf"
 # the chip has no address of its own; a fixed one lets the router recognise the phone
 mac=${WIFI_MAC:-02:$(od -An -N5 -tx1 /dev/urandom | sed 's/^ //;s/ /:/g')}
 printf '[Match]\nDriver=ath10k_snoc\n[Link]\nName=wlan0\nMACAddressPolicy=none\nMACAddress=%s\n' "$mac" > "$R/etc/systemd/network/10-wlan.link"

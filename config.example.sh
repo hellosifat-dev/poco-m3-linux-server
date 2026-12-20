@@ -8,7 +8,9 @@ SSH_PUBLIC_KEY=$HOME/.ssh/id_ed25519.pub    # the only way to log in
 
 WIFI_SSID='my network'
 WIFI_PASSWORD='my password'                 # WPA2
-WIFI_COUNTRY=US                             # two-letter country code
+WIFI_SSID2=                                 # optional second network, used when the first is out of reach
+WIFI_PASSWORD2=
+WIFI_COUNTRY=US                            # two-letter country code
 WIFI_MAC=                                   # optional; empty makes a random one for this image
 # Optional fixed address. Take one outside the range the router hands out. Empty: the router decides.
 WIFI_ADDRESS=                               # for example 192.168.1.50/24
