@@ -8,7 +8,21 @@ The firewall in `/etc/nftables.conf` lets in SSH (22) and web (80, 443) and clos
 The USB cable is not restricted. After a change: `sudo systemctl restart nftables`.
 
 **Ports published by Docker do not pass this firewall** and are open to your network. Use `-p 127.0.0.1:8080:80` for something only the server should reach.
-Do not expose the server to the internet without thinking about this.
+
+## From outside the home
+
+This needs a public address: the one shown by the router must equal the one a "what is my IP" page shows.
+Forward ports in the router to the fixed address of the server, for example:
+
+| Outside | Server | For |
+|---|---|---|
+| 2222 | 22 | SSH: `ssh -p 2222 USER@PUBLIC_ADDRESS` |
+| 80, 443 | 80, 443 | Websites |
+
+Forward single ports; do not put the server in the router's DMZ. Passwords are off, SSH accepts at most
+20 new connections a minute from one address, and bots will try anyway. Protect the key with a
+passphrase (`ssh-keygen -p`). Serve websites over HTTPS.
+
 
 Ubuntu installs security updates by itself. The kernel is not updated that way: build new images.
 

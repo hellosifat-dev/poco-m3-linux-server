@@ -25,5 +25,6 @@ touch, sound and cameras.
 - Windows refuses the USB network if the gadget has no serial number.
 - The Wi-Fi board data is `bdwlan.bin` from the `modem` partition, used as `board.bin`.
 - The kernel lacks some modules that `ufw` needs, so the firewall is a plain `nftables` file.
+- Ubuntu's `nftables.service` empties all rules on stop, also Docker's. `keep-docker.conf` changes that.
 - Some routers do not answer ping; `wifi-watch` asks for the hardware address instead.
 - The charging switch is bit 0 of register `0x1042` in the PMI632.
