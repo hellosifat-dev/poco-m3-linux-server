@@ -23,7 +23,19 @@ touch, sound and cameras.
 - **The screen turns black unless its clocks are held.** The clock driver slows the display clock to
   19.2 MHz when it starts, and unused clocks are switched off later. The framebuffer node holds them.
 - The POCO picture of the first seconds is inside `imagefv`, which is signed by Xiaomi and checked at
-  start (secure boot). Leave it alone: a changed file can stop the phone from starting.
+  start (secure boot); our own picture cannot go there. Its display driver (`DisplayDxe` in `xbl`)
+  draws nothing and goes on when that partition does not hold an ELF file, so the picture can be
+  removed. One phone was tested after zeroing the first 4 bytes, with three restarts. **This is a risk:**
+  if a bootloader version does stop there, only Xiaomi's EDL service can repair the phone. First save
+  the partition, then:
+
+  ```sh
+  sudo dd if=/dev/disk/by-partlabel/imagefv of=imagefv.img      # keep this file
+  printf '\0\0\0\0' | sudo dd of=/dev/disk/by-partlabel/imagefv conv=notrunc,fsync
+  # back: sudo dd if=imagefv.img of=/dev/disk/by-partlabel/imagefv conv=fsync
+  ```
+
+  The same partition holds the pictures of fastboot and of a low battery; they are gone as well.
 - Ubuntu switches off at a short press of Power; `power-button.conf` changes that.
 - **`recovery` must keep Xiaomi's image.** With another image in it, the bootloader refused to start
   Linux and stayed in fastboot. `super`, `cust` and `cache` can be empty.
