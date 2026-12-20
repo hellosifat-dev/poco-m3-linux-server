@@ -79,10 +79,27 @@ def duration(seconds):
     return f"{days}d {hours}h {minutes}m" if days else f"{hours}h {minutes}m"
 
 
-def box(title, lines):
-    return [paint("╭─ ", DIM) + paint(title, WHITE) + paint(" " + "─" * (WIDTH - len(title) - 5) + "╮", DIM),
-            *(paint("│ ", DIM) + pad(line, WIDTH - 4) + paint(" │", DIM) for line in lines),
-            paint("╰" + "─" * (WIDTH - 2) + "╯", DIM)]
+SECTION = [0]
+
+
+def heading(title, width):
+    SECTION[0] += 1
+    head = f"{SECTION[0]:02d} / {title.upper()}"
+    return (paint("──", ORANGE) + " " + paint(head[:5], DIM) + paint(head[5:], WHITE) + " "
+            + paint("─" * max(0, width - len(head) - 4), DIM))
+
+
+def box(title, lines, last=False):
+    """A section as in the start animation: a rust dash, a number and the title, a thin rule, the lines."""
+    return [heading(title, WIDTH), *lines] + ([] if last else [""])
+
+
+def pair(left, right, width=30, gap=3):
+    """Two sections side by side: each is (title, lines)."""
+    heads = pad(heading(left[0], width), width) + " " * gap + heading(right[0], width)
+    rows = max(len(left[1]), len(right[1]))
+    lines = [pad(a, width) + " " * gap + b for a, b in zip(left[1] + [""] * rows, right[1] + [""] * rows)][:rows]
+    return [heads, *lines, ""]
 
 
 class Load:
@@ -202,26 +219,40 @@ def top_bar(facts):
 
 def home(load, facts, art):
     def fact(name, value):
-        return paint(f"{name:<9}", ORANGE) + value
+        return paint(f"{name:<8}", DIM) + (value if "\033" in value else paint(value, WHITE))
 
+    health = paint("all services run", GREEN) if not facts.failed else paint(f"{facts.failed} failed", RED)
     side = [paint(a, WHITE) + paint(b, ORANGE) for a, b in zip(*art["name"])]
-    side += [paint("─" * 39, DIM), fact("System", facts.system), fact("Chip", "Snapdragon 662"),
-             fact("Kernel", platform.release()), fact("Running", running()), fact("Address", facts.address),
-             fact("SSH", f"{len(facts.sessions)} connected"),
-             fact("Health", paint("all services run", GREEN) if not facts.failed else paint(f"{facts.failed} failed", RED))]
-    picture = ["".join(paint(c, ORANGE if sail else TEXT) for c, sail in zip(*row)) for row in zip(art["logo"], art["sail"])]
-    out = [""] + [a + "    " + b for a, b in zip(picture, side)] + [""]
-    out += box("System", [meter("CPU", load.cores[0], f"{load.cores[0] * 100:3.0f}%  {heat()} °C"), memory()[0], disk(),
-                          battery(facts), f"{'History':<8}" + graph(load.cpu, 51, BLUE, 1)])
-    out += box("Network", traffic(load))
-    out += box("Services", ["   ".join(f"{dot('running' if state == 'active' else state)} {name}" for name, state in facts.services)])
-    rows = [f"{dot(state)} {name[:24]:<26}{status[:30]}" for name, state, status, *_ in facts.containers[:4]]
-    if len(facts.containers) > 4:
-        rows[3] = paint(f"and {len(facts.containers) - 3} more in the tab Apps", DIM)
+    side += [paint("✳ B Y  S I F A T", ORANGE),
+             paint("A pocket home for everything you ", DIM) + paint("build", ORANGE) + paint(".", DIM),
+             fact("System", facts.system), fact("Host", f"{platform.node()} · {facts.address}"),
+             fact("Up", f"{running()} · {len(facts.sessions)} on SSH"), fact("Health", health)]
+    picture = ["".join(paint(c, ORANGE if sail else WHITE) for c, sail in zip(*row)) for row in zip(art["logo"], art["sail"])]
+    out = [""] + [a + "   " + b for a, b in zip(picture, side)] + [""]
+
+    def small(name, part, text, color=None):
+        return f"{name:<8}" + bar(part, 9, color or level(part)) + " " + paint(text, WHITE)
+
+    m = {k: int(v.split()[0]) for k, v in (x.split(":") for x in read("/proc/meminfo").splitlines())}
+    used, d, volt = m["MemTotal"] - m["MemAvailable"], shutil.disk_usage("/"), facts.volts
+    system = [small("CPU", load.cores[0], f"{load.cores[0] * 100:.0f}% {heat()}°C"),
+              small("Memory", used / m["MemTotal"], f"{used / 1048576:.1f}/{m['MemTotal'] / 1048576:.1f} GB"),
+              small("Disk", d.used / d.total, f"{d.free / 1e9:.0f} GB free"),
+              small("Battery", (volt - 3.4) / 1.0, f"{volt:.2f} V", GREEN if volt > 3.6 else RED)]
+    signal = f"{facts.signal} dBm" if facts.signal is not None else "none"
+    network = [f"↓ {speed(load.rates[0]):<9}" + graph(load.down, 17, CYAN),
+               f"↑ {speed(load.rates[1]):<9}" + graph(load.up, 17, ORANGE),
+               paint(f"{'Wi-Fi':<8}", DIM) + paint(signal, WHITE),
+               paint(f"{'Charge':<8}", DIM) + paint("charging" if facts.charging else "on hold", WHITE)]
+    out += pair(("System", system), ("Network", network))
+    out += box("Services", ["  ".join(f"{dot('running' if state == 'active' else state)} {name}" for name, state in facts.services)])
+    rows = [f"{dot(state)} {name[:24]:<26}{status[:30]}" for name, state, status, *_ in facts.containers[:3]]
+    if len(facts.containers) > 3:
+        rows[2] = paint(f"and {len(facts.containers) - 2} more in the tab Apps", DIM)
     out += box("Apps", rows or [paint("No apps yet. They go into /srv/apps", DIM)])
     if time.monotonic() >= facts.news_next:
-        facts.news_next, facts.news = time.monotonic() + 15, messages(4, short=True) or [paint("Nothing new", DIM)]
-    return out + box("Latest messages", (facts.news + [""] * 4)[:4])
+        facts.news_next, facts.news = time.monotonic() + 15, messages(3, short=True) or [paint("Nothing new", DIM)]
+    return out + box("Latest", (facts.news + [""] * 3)[:3], last=True)
 
 
 def apps(load, facts, art):
@@ -334,7 +365,7 @@ def main():
     try:
         art = json.loads(read("/run/phone-screen/art.json"))
     except ValueError:
-        art = {"logo": [" " * 20] * 10, "sail": [[0] * 20] * 10, "name": [["", "Pocket"], ["", "Linux"]]}
+        art = {"logo": [" " * 16] * 8, "sail": [[0] * 16] * 8, "name": [["", "CogNova"], ["", "."]]}
     page = {"Home": home, "Apps": apps, "Monitor": monitor, "Network": network, "Logs": logs, "Help": help_page}[PAGE]
     load, facts, height = Load(), Facts(), 0
     sys.stdout.write("\033[?25l\033[2J")
@@ -350,6 +381,7 @@ def main():
             top_bar(facts)
         if not shown:
             continue
+        SECTION[0] = 0
         out = page(load, facts, art)
         if PAGE == "Home" and len(out) != height:     # the shell gets the rest
             height = len(out)

@@ -9,7 +9,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-from brand import NAME, SAIL, logo
+from brand import MAKER, SAIL, logo
 
 TTF = "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Medium.ttf"
 BIG = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
@@ -79,6 +79,7 @@ add("▒", lambda x, y: (x + y) % 2 == 0)
 add("●", lambda x, y: (x - 7.5) ** 2 + (y - 16.5) ** 2 <= 27)
 add("■", lambda x, y: 3 <= x <= 12 and 12 <= y <= 21)
 add("✔", lambda x, y: abs(y - 22 + (x - 6 if x >= 6 else 6 - x)) <= 2 and 2 <= x <= 14)
+add("✳", lambda x, y: (x - 7.5) ** 2 + (y - 16) ** 2 <= 42 and min(abs(x - 7.5), abs(y - 16), abs(abs(x - 7.5) - abs(y - 16)) / 1.4) <= 1.1)
 
 used = set()
 
@@ -106,28 +107,33 @@ def cells(width, height, pixel):
     return rows
 
 
-big = typeface(50, BIG)
+big = typeface(54, BIG)
+LOGO = 8                # rows of the logo; it is twice as many characters wide
 
 
-def name(string):
-    """One letter per two characters of width."""
-    image = Image.new("1", (len(string) * 32, 64))
+def name(string, track=-2):
+    """A word set like the start animation: proportional, tight, as wide as it needs."""
+    width = round(sum(big.getlength(c) + track for c in string)) + 4
+    image = Image.new("1", ((width + 15) // 16 * 16, 64))
     draw = ImageDraw.Draw(image)
     draw.fontmode = "1"
-    for i, letter in enumerate(string):
-        draw.text((i * 32 + 16, 50), letter, 1, font=big, anchor="ms")
+    x = 0
+    for letter in string:
+        draw.text((x, 50), letter, 1, font=big, anchor="ls")
+        x += big.getlength(letter) + track
     return image
 
 
 def part(x, y):
-    return logo((x + 0.5) / 3.2, (y + 0.5) / 3.2)
+    scale = LOGO * H / 100
+    return logo((x + 0.5) / scale, (y + 0.5) / scale)
 
 
-# "sail" marks the characters that get the second colour
-names = [name(NAME[0] + " "), name(NAME[1])]
-art = {"logo": cells(20, 10, part),
+# the name of the maker, as in the start animation; "sail" marks the characters that get the second colour
+names = [name("".join(MAKER)), name(".")]
+art = {"logo": cells(LOGO * 2, LOGO, part),
        "sail": [[any(part(cx * W + x, cy * H + y) == SAIL for x in range(0, W, 2) for y in range(0, H, 2))
-                 for cx in range(20)] for cy in range(10)],
+                 for cx in range(LOGO * 2)] for cy in range(LOGO)],
        "name": [cells(image.width // 16, 2, lambda a, b, image=image: image.getpixel((a, b))) for image in names]}
 
 with open(f"{OUT}/font.psf", "wb") as f:

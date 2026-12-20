@@ -28,7 +28,7 @@ Ubuntu installs security updates by itself. The kernel is not updated that way: 
 
 `/srv/apps` belongs to your user: a good place for one folder per app, each with its `compose.yaml`.
 
-On the same network the server also answers to its name, for example `sampan.local`.
+On the same network the server also answers to its name, for example `server-m3.local`.
 
 ## Screen
 
