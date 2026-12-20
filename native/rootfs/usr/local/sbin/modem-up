@@ -1,0 +1,18 @@
+#!/bin/sh
+# Start the modem processor, which carries the Wi-Fi firmware, from the phone's own modem partition.
+F=/lib/firmware/qcom/sm6115/xiaomi/citrus
+mkdir -p $F /lib/firmware/ath10k/WCN3990/hw1.0
+for f in /mnt/modem/image/*; do ln -sfn "$f" $F/; done
+ln -sfn /mnt/modem/image/modem.mdt $F/modem.mbn
+cp /mnt/modem/image/bdwlan.bin /lib/firmware/ath10k/WCN3990/hw1.0/board.bin
+modprobe qcom_q6v5_pas
+for i in $(seq 20); do
+    for r in /sys/class/remoteproc/*; do
+        [ "$(cat $r/name)" = modem ] || continue
+        [ "$(cat $r/state)" = running ] || echo start > $r/state
+        modprobe ath10k_snoc
+        exit 0
+    done
+    sleep 1
+done
+exit 1

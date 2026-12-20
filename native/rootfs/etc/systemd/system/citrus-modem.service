@@ -1,0 +1,11 @@
+[Unit]
+Description=Start the modem processor and Wi-Fi
+Requires=citrus-rmtfs.service citrus-tqftpserv.service
+After=citrus-rmtfs.service citrus-tqftpserv.service mnt-modem.mount
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/local/sbin/modem-up
+[Install]
+WantedBy=multi-user.target

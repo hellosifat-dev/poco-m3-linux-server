@@ -1,0 +1,8 @@
+[Match]
+Name=wlan0
+[Network]
+DHCP=yes
+MulticastDNS=yes
+[DHCPv4]
+ClientIdentifier=mac
+SendRelease=no

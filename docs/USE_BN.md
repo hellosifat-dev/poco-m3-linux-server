@@ -1,0 +1,17 @@
+# সার্ভার কীভাবে ব্যবহার করবেন
+
+ফোনে Android নেই, সরাসরি Ubuntu 24.04 চলে। ফোন চালু হলে server নিজেই ওঠে। Screen কাজ করে না।
+
+```sh
+ssh USER@ADDRESS        # Wi-Fi দিয়ে, address router-এ দেখা যায়
+ssh USER@172.16.42.1    # USB cable দিয়ে
+```
+
+- ফোন USB বা চার্জারে লাগানো রাখুন। ব্যাটারি বেশি ভরলে charging নিজে থামে।
+- মাঝে মাঝে দেখুন ব্যাটারি ফুলছে কিনা। ফোন ঢেকে রাখবেন না।
+- SSH private key কাউকে দেবেন না। ওটাই server-এ ঢোকার একমাত্র চাবি।
+- Wi-Fi দিয়ে না ঢুকলে USB দিয়ে ঢুকুন, `ip addr` দিয়ে নতুন address দেখুন।
+- একদম সাড়া না দিলে Power button ১৫ সেকেন্ড চেপে রাখুন।
+- Power + Volume up একসাথে চাপবেন না। Xiaomi recovery খোলে, সেখানে "Wipe data" দিলে server মুছে যাবে।
+
+Install করার নিয়ম: [INSTALL.md](INSTALL.md)

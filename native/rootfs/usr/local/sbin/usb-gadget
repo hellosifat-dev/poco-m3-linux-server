@@ -1,0 +1,19 @@
+#!/bin/sh
+# USB network to the PC: phone 172.16.42.1, PC gets 172.16.42.2 by DHCP.
+set -e
+modprobe usb_f_ncm
+G=/sys/kernel/config/usb_gadget/g1
+[ -e $G/UDC ] && [ -n "$(cat $G/UDC)" ] && exit 0
+mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409 $G/functions/ncm.usb0
+echo 0x1d6b > $G/idVendor; echo 0x0104 > $G/idProduct
+cat /etc/hostname > $G/strings/0x409/serialnumber
+echo PocketLinux > $G/strings/0x409/manufacturer; echo "Poco M3 server" > $G/strings/0x409/product
+echo 1 > $G/os_desc/use; echo 0xcd > $G/os_desc/b_vendor_code; echo MSFT100 > $G/os_desc/qw_sign
+echo WINNCM > $G/functions/ncm.usb0/os_desc/interface.ncm/compatible_id
+# the addresses can only be set before the function is linked
+if [ ! -e $G/configs/c.1/ncm.usb0 ]; then
+    echo 02:00:00:00:00:01 > $G/functions/ncm.usb0/dev_addr; echo 02:00:00:00:00:02 > $G/functions/ncm.usb0/host_addr
+fi
+[ -e $G/configs/c.1/ncm.usb0 ] || ln -s $G/functions/ncm.usb0 $G/configs/c.1/
+[ -e $G/os_desc/c.1 ] || ln -s $G/configs/c.1 $G/os_desc/
+ls /sys/class/udc | head -1 > $G/UDC

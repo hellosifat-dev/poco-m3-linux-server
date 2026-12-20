@@ -1,0 +1,51 @@
+#!/bin/sh
+# Boots the system on userdata. If that fails, or with "citrus.rescue" on the kernel command
+# line, it stays in RAM as a rescue system: SSH on USB at 172.16.42.1, nothing mounted writable.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
+mkdir -p /dev/pts /run /tmp /config; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run; mount -t tmpfs tmp /tmp
+mount -t configfs none /sys/kernel/config; mount -t debugfs none /sys/kernel/debug
+parts() { mkdir -p /dev/disk/by-partlabel; for u in /sys/class/block/sd*; do n=$(sed -n s/^PARTNAME=//p $u/uevent); [ -n "$n" ] && ln -sf /dev/$(basename $u) /dev/disk/by-partlabel/$n; done; }
+for i in $(seq 30); do parts; [ -e /dev/disk/by-partlabel/userdata ] && break; sleep 0.5; done
+if ! grep -q citrus.rescue /proc/cmdline; then
+	ROOT=$(readlink -f /dev/disk/by-partlabel/userdata); mkdir -p /mnt/root
+	e2fsck -p $ROOT >/run/fsck.log 2>&1
+	if mount -t ext4 -o noatime $ROOT /mnt/root && [ -x /mnt/root/usr/lib/systemd/systemd ]; then
+		umount /sys/kernel/debug /sys/kernel/config /tmp
+		for m in dev/pts; do umount /$m; done
+		for m in proc sys dev run; do mount --move /$m /mnt/root/$m; done
+		exec switch_root /mnt/root /sbin/init
+	fi
+fi
+hostname citrus-rescue; exec >/run/test.log 2>&1; set -x
+# dead-man switch: back to fastboot unless somebody logs in and creates /run/stay
+( sleep 900; [ -e /run/stay ] || reboot-mode bootloader ) &
+for m in usb_f_ncm qcom_wdt; do modprobe $m; done
+G=/sys/kernel/config/usb_gadget/g1; mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409 $G/functions/ncm.usb0
+echo 0x1d6b > $G/idVendor; echo 0x0104 > $G/idProduct; echo citrus-test > $G/strings/0x409/product
+echo PocketLinux > $G/strings/0x409/manufacturer; echo test > $G/strings/0x409/serialnumber
+# lets Windows bind its built-in NCM driver
+echo 1 > $G/os_desc/use; echo 0xcd > $G/os_desc/b_vendor_code; echo MSFT100 > $G/os_desc/qw_sign
+echo WINNCM > $G/functions/ncm.usb0/os_desc/interface.ncm/compatible_id
+echo 02:00:00:00:00:01 > $G/functions/ncm.usb0/dev_addr; echo 02:00:00:00:00:02 > $G/functions/ncm.usb0/host_addr
+ln -s $G/functions/ncm.usb0 $G/configs/c.1/; ln -s $G/configs/c.1 $G/os_desc/
+for i in $(seq 30); do U=$(ls /sys/class/udc | head -1); [ -n "$U" ] && break; sleep 1; done
+echo "$U" > $G/UDC; ip link set lo up; ip addr add 172.16.42.1/24 dev usb0; ip link set usb0 up
+echo "start 172.16.42.2
+end 172.16.42.2
+interface usb0
+option subnet 255.255.255.0
+option lease 86400" > /run/udhcpd.conf; touch /run/udhcpd.leases; udhcpd -f /run/udhcpd.conf &
+mkdir -p /etc/dropbear; dropbear -R -s -E
+# modem firmware comes from the phone's own modem partition, read-only
+P=$(readlink -f /dev/disk/by-partlabel/modem); mkdir -p /mnt/modem; modprobe vfat; mount -t vfat -o ro "$P" /mnt/modem
+for p in modemst1 modemst2 fsg fsc persist; do blockdev --setro $(readlink -f /dev/disk/by-partlabel/$p); done
+F=/lib/firmware/qcom/sm6115/xiaomi/citrus; mkdir -p $F; for f in /mnt/modem/image/*; do ln -s $f $F/; done; ln -sf /mnt/modem/image/modem.mdt $F/modem.mbn
+for m in qrtr qrtr-smd rmtfs_mem qcom_pd_mapper; do modprobe $m; done
+cp /mnt/modem/image/bdwlan.bin /lib/firmware/ath10k/WCN3990/hw1.0/board.bin
+# -r: read-only, modem storage writes are kept in memory
+rmtfs -P -r & tqftpserv &
+sleep 2; modprobe qcom_q6v5_pas; sleep 3
+[ "$(cat /sys/class/remoteproc/remoteproc0/state)" = running ] || echo start > /sys/class/remoteproc/remoteproc0/state
+modprobe ath10k_snoc; modprobe qcom_spmi_adc5; modprobe pmi632_charge_limit
+while :; do sleep 75; date; ip -br link; done

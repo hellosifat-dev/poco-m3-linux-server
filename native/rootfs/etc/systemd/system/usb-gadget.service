@@ -1,0 +1,12 @@
+[Unit]
+Description=USB network to the PC
+DefaultDependencies=no
+After=systemd-modules-load.service sys-kernel-config.mount
+Before=network-pre.target
+Wants=network-pre.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/usb-gadget
+[Install]
+WantedBy=sysinit.target

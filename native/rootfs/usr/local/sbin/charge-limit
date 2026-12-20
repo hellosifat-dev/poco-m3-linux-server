@@ -1,0 +1,19 @@
+#!/bin/bash
+# Battery voltage decides: stop charging at HIGH, start again at LOW. The phone runs from
+# USB while charging is off. Any failure to read turns charging on.
+HIGH=${HIGH:-4050000} LOW=${LOW:-3880000} HOT=${HOT:-45000}
+S=$(echo /sys/bus/platform/drivers/pmi632-charge-limit/*/charging_enabled)
+V=$(grep -lx vbat_sns /sys/bus/iio/devices/*/in_voltage*_label 2>/dev/null | head -1); V=${V%_label}_input
+set_charge() { [ "$(cat "$S")" = "$1" ] || { echo "$1" > "$S"; echo "charging=$1 at ${v} uV, ${t} mC"; }; }
+trap 'echo 1 > "$S"; exit 0' TERM INT
+while :; do
+    v=$(cat "$V" 2>/dev/null); t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+    case $v in ''|*[!0-9]*) v=0;; esac
+    # iio reports millivolts; keep microvolts here
+    [ "$v" -lt 10000 ] && v=$((v * 1000))
+    if [ "$v" -lt 3000000 ]; then set_charge 1
+    elif [ "$v" -ge "$HIGH" ]; then set_charge 0
+    elif [ "$v" -le "$LOW" ]; then set_charge 1
+    fi
+    sleep 60 & wait $!
+done

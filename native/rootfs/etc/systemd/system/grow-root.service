@@ -1,0 +1,7 @@
+[Unit]
+Description=Grow the root file system to the whole partition
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/sbin/resize2fs "$(findmnt -no SOURCE /)" && systemctl disable grow-root'
+[Install]
+WantedBy=multi-user.target

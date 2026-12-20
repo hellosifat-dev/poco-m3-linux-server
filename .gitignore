@@ -1,0 +1,11 @@
+# personal settings and everything built from them
+config.sh
+build/
+*.img
+*.simg
+*.tar
+*.tar.gz
+*.apk
+*.key
+*.pem
+*.log

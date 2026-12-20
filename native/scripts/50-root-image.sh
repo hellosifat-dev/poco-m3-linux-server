@@ -1,0 +1,58 @@
+#!/bin/bash
+# citrus-rootfs.simg: Ubuntu with our files, the kernel modules and the values from config.sh.
+set -eo pipefail; . "$(dirname "$0")/env.sh"; umask 022
+R=$W/ubuntu; U=$R/etc/systemd/system
+rm -rf "$R"; mkdir -p "$R"; tar -xzpf "$DATA/inputs/ubuntu-root.tar.gz" -C "$R" --numeric-owner --xattrs
+
+# files of this repository
+(cd "$NATIVE/rootfs"; find . -type f) | while read -r f; do install -D -o root -g root -m 644 "$NATIVE/rootfs/$f" "$R/$f"; done
+chmod 755 "$R"/usr/local/sbin/*; setcap cap_net_raw+ep "$R/usr/bin/ping"
+
+# kernel modules and Wi-Fi firmware
+rm -rf "$R/usr/lib/modules/$V"; mkdir -p "$R/usr/lib/modules"; cp -r "$W/kpkg/usr/lib/modules/$V" "$R/usr/lib/modules/"
+install -D -m644 "$W/pmi632_charge_limit.ko" "$R/usr/lib/modules/$V/extra/pmi632_charge_limit.ko"
+depmod -b "$R" "$V"; chown -R root:root "$R/usr/lib/modules"
+install -D -m644 "$W/kpkg/boot/config" "$R/boot/config-$V"
+install -D -m644 "$DATA/inputs/firmware-5.bin" "$R/usr/lib/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin"; mkdir -p "$R/mnt/modem"
+
+# name, time zone, user
+echo "$SERVER_HOSTNAME" > "$R/etc/hostname"
+printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost\n' "$SERVER_HOSTNAME" > "$R/etc/hosts"
+[ -f "$R/usr/share/zoneinfo/$SERVER_TIMEZONE" ]; ln -sf "/usr/share/zoneinfo/$SERVER_TIMEZONE" "$R/etc/localtime"; echo "$SERVER_TIMEZONE" > "$R/etc/timezone"
+useradd --prefix "$R" -m -s /bin/bash "$SERVER_USER"
+for g in sudo adm systemd-journal docker; do usermod --prefix "$R" -aG $g "$SERVER_USER"; done
+ids=$(awk -F: -v u="$SERVER_USER" '$1==u{print $3":"$4}' "$R/etc/passwd"); H=$R/home/$SERVER_USER
+[ -f "$H/.bashrc" ] || cp -r "$R/etc/skel/." "$H/"
+install -d -m700 "$H/.ssh"; install -m600 "$SSH_PUBLIC_KEY" "$H/.ssh/authorized_keys"; chown -R "$ids" "$H"; chmod 750 "$H"
+echo "$SERVER_USER ALL=(ALL) NOPASSWD: ALL" > "$R/etc/sudoers.d/$SERVER_USER"; chmod 440 "$R/etc/sudoers.d/$SERVER_USER"
+echo "AllowUsers $SERVER_USER" >> "$R/etc/ssh/sshd_config.d/10-pocketlinux.conf"
+
+# Wi-Fi: only the derived key is stored, not the password
+key=$(WIFI_SSID=$WIFI_SSID WIFI_PASSWORD=$WIFI_PASSWORD python3 -c 'import hashlib,os;e=os.environb;print(hashlib.pbkdf2_hmac("sha1",e[b"WIFI_PASSWORD"],e[b"WIFI_SSID"],4096,32).hex())')
+ssid=$(printf %s "$WIFI_SSID" | od -An -v -tx1 | tr -d ' \n')
+mkdir -p "$R/etc/wpa_supplicant"
+(umask 077; printf 'ctrl_interface=/run/wpa_supplicant\nupdate_config=0\ncountry=%s\nnetwork={\n\tssid=%s\n\tpsk=%s\n}\n' "$WIFI_COUNTRY" "$ssid" "$key" > "$R/etc/wpa_supplicant/wpa_supplicant-wlan0.conf")
+# the chip has no address of its own; a fixed one lets the router recognise the phone
+mac=${WIFI_MAC:-02:$(od -An -N5 -tx1 /dev/urandom | sed 's/^ //;s/ /:/g')}
+printf '[Match]\nDriver=ath10k_snoc\n[Link]\nName=wlan0\nMACAddressPolicy=none\nMACAddress=%s\n' "$mac" > "$R/etc/systemd/network/10-wlan.link"
+[ -z "$WIFI_ADDRESS" ] || echo "RequestAddress=$WIFI_ADDRESS" >> "$R/etc/systemd/network/30-wifi.network"
+rm -f "$R/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"
+
+# services
+sc() { systemctl --root="$R" "$@" 2>/dev/null; }
+for u in systemd-networkd systemd-resolved systemd-timesyncd wpa_supplicant@wlan0 docker usb-gadget grow-root \
+         citrus-rmtfs citrus-tqftpserv citrus-modem charge-limit; do
+    sc enable $u || true; [ "$(sc is-enabled $u)" = enabled ] || { echo "not enabled: $u" >&2; exit 1; }
+done
+# ssh.service instead of the socket
+mkdir -p "$U/multi-user.target.wants"; rm -f "$U/sockets.target.wants/ssh.socket" "$U/ssh.service.requires/ssh.socket"
+ln -sf /usr/lib/systemd/system/ssh.service "$U/multi-user.target.wants/ssh.service"; ln -sf /usr/lib/systemd/system/ssh.service "$U/sshd.service"
+for u in wpa_supplicant rmtfs tqftpserv; do sc disable $u || true; done
+sc mask rmtfs.service tqftpserv.service sleep.target suspend.target hibernate.target systemd-networkd-wait-online.service
+sc set-default multi-user.target
+
+# image; grow-root.service enlarges it on the first start
+I=$W/rootfs.img; rm -f "$I"; truncate -s 4G "$I"
+mkfs.ext4 -q -L pocketlinux -E lazy_itable_init=0,lazy_journal_init=0 -O ^metadata_csum_seed,^orphan_file -d "$R" "$I"
+e2fsck -fn "$I" 2>&1 | tail -1
+img2simg "$I" "$DATA/images/citrus-rootfs.simg"; ls -l "$DATA/images/citrus-rootfs.simg"

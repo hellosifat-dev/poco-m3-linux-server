@@ -1,0 +1,9 @@
+[Unit]
+Description=Modem file service
+After=citrus-rmtfs.service
+[Service]
+ExecStart=/usr/bin/tqftpserv
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

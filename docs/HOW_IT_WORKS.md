@@ -1,0 +1,24 @@
+# How it works
+
+1. The bootloader loads the `boot` partition: kernel, device tree and a small system in memory.
+2. `native/boot/init` mounts `userdata` and starts Ubuntu. If that fails, or with `citrus.rescue` on the
+   kernel command line, it stays in memory as the rescue system.
+3. `citrus-rmtfs`, `citrus-tqftpserv` and `citrus-modem` start the modem processor, which the Wi-Fi chip
+   (WCN3990) needs. Its firmware comes from the phone's own `modem` partition, mounted read-only.
+   `rmtfs -r` keeps writes in memory, so the modem partitions stay unchanged.
+4. `usb-gadget` makes the phone a USB network card. `grow-root` enlarges the file system once.
+
+Kernel: postmarketOS package `linux-nura-qcom-sm61x5` 7.2.3. Our device tree leaves out the display,
+touch, sound and cameras.
+
+## What was learned
+
+- **`recovery` must keep Xiaomi's image.** With another image in it, the bootloader refused to start
+  Linux and stayed in fastboot. `super`, `cust` and `cache` can be empty.
+- **`dtbo` must be erased,** or the bootloader changes our device tree.
+- `fastboot boot` is not supported by this bootloader; images can only be tried by flashing.
+- The kernel uses CFI and BTF. A module must be built with clang 20 or newer and with `pahole` (package
+  `dwarves`) installed, or it is refused.
+- Windows refuses the USB network if the gadget has no serial number.
+- The Wi-Fi board data is `bdwlan.bin` from the `modem` partition, used as `board.bin`.
+- The charging switch is bit 0 of register `0x1042` in the PMI632.

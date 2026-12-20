@@ -1,0 +1,11 @@
+[Unit]
+Description=Modem storage service (read-only, writes stay in memory)
+After=systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+[Service]
+ExecStartPre=/sbin/modprobe -a qrtr qrtr-smd rmtfs_mem qcom_pd_mapper
+ExecStart=/usr/bin/rmtfs -P -r
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

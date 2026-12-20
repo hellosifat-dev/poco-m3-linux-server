@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep the battery away from a constant full charge
+After=systemd-modules-load.service
+[Service]
+ExecStartPre=/sbin/modprobe -a qcom_spmi_adc5 pmi632_charge_limit
+ExecStart=/usr/local/sbin/charge-limit
+Restart=always
+RestartSec=20
+[Install]
+WantedBy=multi-user.target
