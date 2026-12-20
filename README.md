@@ -53,7 +53,7 @@ everyone builds their own.
 - [HJD-Dev365/lime-mainline](https://github.com/HJD-Dev365/lime-mainline), the port for the related
   Redmi 9T that our device tree is derived from
 - [linux-msm](https://github.com/linux-msm) for `rmtfs`, `tqftpserv` and `qrtr`
-- The screen uses the [Ubuntu Mono](https://design.ubuntu.com/font) font, installed from Ubuntu's packages
+- The screen uses the [JetBrains Mono](https://www.jetbrains.com/lp/mono/) and [Inter](https://rsms.me/inter/) fonts (SIL Open Font License), installed from Ubuntu's packages
 
 ## License
 

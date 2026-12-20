@@ -325,8 +325,8 @@ def help_page(load, facts, art):
                                                     ("Power, held", "shut the server down")))) \
         + box("From a computer, over SSH", rows((("phone-screen", "type here, on this screen"), ("phone-screen run CMD", "run a command here"),
                                                  ("phone-screen tab Logs", "show a tab"), ("phone-screen light 40", "brightness in percent"),
-                                                 ("phone-screen theme ubuntu", "dark; light: theme sampan")))) \
-        + box("Where things are", rows((("sampan", "logo and state of the server"), ("/srv/apps", "a folder for each app"), ("docker compose up -d", "start an app"),
+                                                 ("phone-screen theme sampan", "light: theme sampan, Ubuntu look: ubuntu")))) \
+        + box("Where things are", rows((("pocket", "logo and state of the server"), ("/srv/apps", "a folder for each app"), ("docker compose up -d", "start an app"),
                                         ("docker compose logs -f", "what an app says"), ("journalctl -f", "what the system says"))))
 
 
@@ -334,7 +334,7 @@ def main():
     try:
         art = json.loads(read("/run/phone-screen/art.json"))
     except ValueError:
-        art = {"logo": [" " * 20] * 10, "sail": [[0] * 20] * 10, "name": [["", "Sampan"], ["", "OS"]]}
+        art = {"logo": [" " * 20] * 10, "sail": [[0] * 20] * 10, "name": [["", "Pocket"], ["", "Linux"]]}
     page = {"Home": home, "Apps": apps, "Monitor": monitor, "Network": network, "Logs": logs, "Help": help_page}[PAGE]
     load, facts, height = Load(), Facts(), 0
     sys.stdout.write("\033[?25l\033[2J")

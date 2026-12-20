@@ -6,7 +6,7 @@ rm -rf "$R"; mkdir -p "$R"; tar -xzpf "$DATA/inputs/ubuntu-root.tar.gz" -C "$R" 
 
 # files of this repository
 (cd "$NATIVE/rootfs"; find . -type f) | while read -r f; do install -D -o root -g root -m 644 "$NATIVE/rootfs/$f" "$R/$f"; done
-chmod 755 "$R"/usr/local/bin/* "$R"/usr/local/sbin/* "$R"/usr/local/lib/phone-screen/{font,pages,splash}.py "$R/etc/update-motd.d/00-sampan"
+chmod 755 "$R"/usr/local/bin/* "$R"/usr/local/sbin/* "$R"/usr/local/lib/phone-screen/{font,pages,splash}.py "$R/etc/update-motd.d/00-pocket"
 chmod -x "$R"/etc/update-motd.d/{00-header,10-help-text,50-motd-news,60-unminimize}   # the greeting of Ubuntu
 setcap cap_net_raw+ep "$R/usr/bin/ping"
 

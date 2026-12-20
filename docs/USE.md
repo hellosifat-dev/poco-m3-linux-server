@@ -46,11 +46,11 @@ Over SSH, `phone-screen` opens the same terminal: what you type appears on the p
 phone-screen run "docker ps"   # run a command on the screen
 phone-screen tab Logs          # show a tab
 phone-screen light 40          # brightness in percent
-phone-screen theme ubuntu      # dark; the light one is called sampan
+phone-screen theme sampan      # light; the default is cognova (dark), the Ubuntu look is ubuntu
 ```
 
-`sampan` shows the logo and the state of the server in any terminal, also at every login. The system calls
-itself Sampan OS; its packages and updates are those of Ubuntu 24.04, and programs still see `ID=ubuntu`.
+`pocket` shows the logo and the state of the server in any terminal, also at every login. The system calls
+itself Pocket Linux; its packages and updates are those of Ubuntu 24.04, and programs still see `ID=ubuntu`.
 
 Anyone near the phone can read the screen. Switch the light off if that matters. The name, the logo and
 the colours are in `/usr/local/lib/phone-screen`.

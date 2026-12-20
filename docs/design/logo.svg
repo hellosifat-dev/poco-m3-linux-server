@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Sampan OS">
-  <!-- same shapes as in native/rootfs/usr/local/lib/phone-screen/brand.py -->
-  <path d="M4.04 40.10A46 46 0 1 0 95.96 40.10A51 51 0 0 1 4.04 40.10Z" fill="#123a5c"/>
-  <path d="M38 12L62 32L38 52" fill="none" stroke="#c92a20" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Pocket Linux">
+  <!-- the same shapes as in native/rootfs/usr/local/lib/phone-screen/brand.py: a cog with a star -->
+  <rect width="100" height="100" rx="18" fill="#141414"/>
+  <path fill="#f6f4ee" fill-rule="evenodd" d="M88.00 50.00L87.81 53.81L95.19 58.62L92.55 67.47L83.75 67.46L80.74 72.34L78.35 75.31L81.49 83.53L74.16 89.15L67.04 83.97L61.74 86.14L58.06 87.14L55.77 95.64L46.53 95.87L43.82 87.49L38.26 86.14L34.69 84.78L27.84 90.31L20.24 85.07L22.96 76.70L19.26 72.34L17.17 69.14L8.38 69.59L5.30 60.88L12.43 55.71L12.00 50.00L12.19 46.19L4.81 41.38L7.45 32.53L16.25 32.54L19.26 27.66L21.65 24.69L18.51 16.47L25.84 10.85L32.96 16.03L38.26 13.86L41.94 12.86L44.23 4.36L53.47 4.13L56.18 12.51L61.74 13.86L65.31 15.22L72.16 9.69L79.76 14.93L77.04 23.30L80.74 27.66L82.83 30.86L91.62 30.41L94.70 39.12L87.57 44.29ZM24 50A26 26 0 1 0 76 50A26 26 0 1 0 24 50Z"/>
+  <g stroke="#cc4828" stroke-width="6.8" stroke-linecap="round">
+    <path d="M50 33V67M35.3 41.5L64.7 58.5M35.3 58.5L64.7 41.5"/>
+  </g>
 </svg>

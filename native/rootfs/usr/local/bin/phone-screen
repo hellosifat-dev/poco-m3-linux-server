@@ -8,7 +8,7 @@ phone-screen              open the phone's terminal here; what you type shows on
 phone-screen run COMMAND  run a command on the phone's screen
 phone-screen tab NAME     show a tab: Home, Apps, Monitor, Network, Logs or Help
 phone-screen light N      brightness, 0 (off) to 100
-phone-screen theme NAME   sampan (light) or ubuntu (dark)
+phone-screen theme NAME   cognova (dark, default), sampan (light) or ubuntu
 Buttons of the phone: Power switches the light, Volume changes the tab.
 END
 }
@@ -26,7 +26,7 @@ start() {
 # Prints the colours of the theme for the Linux console.
 colours() {
     local i=0 c
-    for c in $(grep -v '^#' "$L/themes/$(cat ~/.config/phone-screen-theme 2>/dev/null || echo sampan)"); do
+    for c in $(grep -v '^#' "$L/themes/$(cat ~/.config/phone-screen-theme 2>/dev/null || echo cognova)"); do
         printf '\e]P%X%s' $i $c; i=$((i + 1))
     done
     printf '\e[0m\e[2J'

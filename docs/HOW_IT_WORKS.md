@@ -17,8 +17,8 @@ touch, sound and cameras.
 6. The screen keeps the mode that the bootloader set. The device tree describes its picture memory as a
    `simple-framebuffer`, so the kernel draws its text console there. `init` switches the screen light
    on and shows `splash.gz`, the first frame of the start animation. `boot-splash.service` then plays
-   the animation (`splash.py`: on a dark starry ground the maker's mark, a cog with a star, turns
-   inside a ring of running lights and the name CogNova is typed out; all cores draw its frames) until
+   the animation (`splash.py`: on a near-black ground the maker's mark, a cog with a star, turns,
+   the name CogNova is typed out and a short headline comes in, set in Inter and JetBrains Mono) until
    `phone-screen.service` stops it and opens a tmux session on the screen. `screen-button.service`
    reads the buttons. `splash.py --first FILE` writes a new first frame after a change to the design.
 

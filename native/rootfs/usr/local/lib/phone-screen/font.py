@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Makes the console font from Ubuntu Mono, with lines, graph blocks, the logo and the name.
+"""Makes the console font from JetBrains Mono, with lines, graph blocks, the logo and the name.
 
 font.py OUTPUT_FOLDER writes font.psf and art.json.
 """
@@ -11,15 +11,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 from brand import NAME, SAIL, logo
 
-TTF = "/usr/share/fonts/truetype/ubuntu/UbuntuMono[wght].ttf"
+TTF = "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Medium.ttf"
+BIG = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 W, H, COUNT = 16, 32, 512
 OUT = sys.argv[1]
 
 
-def typeface(size, weight):
-    font = ImageFont.truetype(TTF, size)
-    font.set_variation_by_axes([weight])
-    return font
+def typeface(size, path=TTF):
+    return ImageFont.truetype(path, size)
 
 
 def text(string, font, size):
@@ -44,7 +43,7 @@ def add(char, pixel):
     glyphs[place] = b"".join(struct.pack(">H", sum(1 << (W - 1 - x) for x in range(W) if pixel(x, y))) for y in range(H))
 
 
-normal = typeface(32, 500)
+normal = typeface(26)
 for code in [*range(32, 127), *range(160, 256), *map(ord, "–—‘’“”•…€™−≈≤≥π")]:
     add(chr(code), lambda x, y, image=text(chr(code), normal, (W, H)): image.getpixel((x, y)))
 
@@ -107,7 +106,7 @@ def cells(width, height, pixel):
     return rows
 
 
-big = typeface(64, 700)
+big = typeface(50, BIG)
 
 
 def name(string):
@@ -116,7 +115,7 @@ def name(string):
     draw = ImageDraw.Draw(image)
     draw.fontmode = "1"
     for i, letter in enumerate(string):
-        draw.text((i * 32 + 16, 52), letter, 1, font=big, anchor="ms")
+        draw.text((i * 32 + 16, 50), letter, 1, font=big, anchor="ms")
     return image
 
 
@@ -125,11 +124,11 @@ def part(x, y):
 
 
 # "sail" marks the characters that get the second colour
-names = [name(x) for x in NAME]
+names = [name(NAME[0] + " "), name(NAME[1])]
 art = {"logo": cells(20, 10, part),
        "sail": [[any(part(cx * W + x, cy * H + y) == SAIL for x in range(0, W, 2) for y in range(0, H, 2))
                  for cx in range(20)] for cy in range(10)],
-       "name": [cells(len(x) * 2, 2, lambda a, b: image.getpixel((a, b))) for x, image in zip(NAME, names)]}
+       "name": [cells(image.width // 16, 2, lambda a, b, image=image: image.getpixel((a, b))) for image in names]}
 
 with open(f"{OUT}/font.psf", "wb") as f:
     f.write(struct.pack("<8I", 0x864AB572, 0, 32, 1, COUNT, W // 8 * H, H, W) + b"".join(glyphs))
