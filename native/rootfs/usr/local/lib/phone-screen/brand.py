@@ -6,6 +6,9 @@ the > and the hull is the _ . Shapes in a field of 100 x 100, the same as in doc
 import math
 
 NAME = ("Sampan", "OS")
+# the start animation shows the maker's brand
+MAKER = ("Cog", "Nova")
+BYLINE = "by Sifat"
 HULL, SAIL = 1, 2
 
 

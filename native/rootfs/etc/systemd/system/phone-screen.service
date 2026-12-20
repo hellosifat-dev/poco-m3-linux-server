@@ -1,6 +1,6 @@
 [Unit]
 Description=Terminal on the phone's screen
-After=systemd-user-sessions.service console-setup.service getty@tty1.service
+After=boot-splash.service systemd-user-sessions.service console-setup.service getty@tty1.service
 Conflicts=getty@tty1.service
 ConditionPathExists=/dev/fb0
 [Service]
@@ -10,6 +10,8 @@ User=1000
 WorkingDirectory=~
 Environment=TERM=linux LANG=C.UTF-8
 # keep kernel messages (except emergencies) and the start messages of systemd off the terminal
+# the start animation ends here (Conflicts= would drop it from the start transaction)
+ExecStartPre=-+/usr/bin/systemctl stop boot-splash.service
 ExecStartPre=+/usr/bin/dmesg -n 1
 ExecStartPre=+/usr/bin/kill -s RTMIN+21 1
 ExecStartPre=-+/usr/local/lib/phone-screen/font.py /run/phone-screen
