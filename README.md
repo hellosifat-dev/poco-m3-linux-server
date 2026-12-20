@@ -16,6 +16,7 @@ Tested on one phone on 2026-12-20, with a fresh installation made by these scrip
 | Wi-Fi (WPA2) | Works, about 40 to 60 Mbit/s |
 | Network over the USB cable | Works, about 240 Mbit/s |
 | Docker, also with a database that survives restarts | Works |
+| Fixed address, firewall, Wi-Fi that reconnects by itself | Works |
 | Charging stops before the battery is full | Works |
 | Rescue system in memory, SSH over USB | Works |
 | Screen, touch, sound, camera, mobile network, Bluetooth | Not working or not tried |

@@ -10,7 +10,10 @@ WIFI_SSID='my network'
 WIFI_PASSWORD='my password'                 # WPA2
 WIFI_COUNTRY=US                             # two-letter country code
 WIFI_MAC=                                   # optional; empty makes a random one for this image
-WIFI_ADDRESS=                               # optional; address to ask the router for
+# Optional fixed address. Take one outside the range the router hands out. Empty: the router decides.
+WIFI_ADDRESS=                               # for example 192.168.1.50/24
+WIFI_GATEWAY=                               # address of the router, for example 192.168.1.1
+WIFI_DNS="1.1.1.1 8.8.8.8"                  # used with a fixed address
 
 # Optional: where inputs and images are kept. Default: build/ in this repository.
 # DATA=/mnt/d/poco-m3

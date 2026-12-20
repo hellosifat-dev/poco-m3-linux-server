@@ -3,7 +3,7 @@
 ssh -o ConnectTimeout=10 "${1:-poco}" sh -s <<'REMOTE'
 bad=0; check() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: $2"; bad=1; fi; }
 check "system" "$(systemctl is-system-running)" running
-for s in ssh docker charge-limit citrus-rmtfs citrus-tqftpserv wpa_supplicant@wlan0 systemd-networkd; do
+for s in ssh docker nftables zram-swap wifi-watch.timer charge-limit citrus-rmtfs citrus-tqftpserv wpa_supplicant@wlan0 systemd-networkd; do
     check "$s" "$(systemctl is-active $s)" active
 done
 check "web access" "$(curl -s -m 15 -o /dev/null -w '%{http_code}' https://ports.ubuntu.com/)" 200

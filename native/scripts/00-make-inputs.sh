@@ -26,7 +26,7 @@ sed -i 's/^Components: .*/Components: main restricted universe multiverse/' "$R/
 in_root apt-get -q update | tail -1
 in_root apt-get -q -y dist-upgrade > "$T/log" || { tail -20 "$T/log"; exit 1; }
 PACKAGES="systemd systemd-sysv systemd-resolved systemd-timesyncd dbus udev kmod zstd
-  openssh-server sudo wpasupplicant iw wireless-regdb iproute2 iputils-ping netbase nftables iptables ufw
+  openssh-server sudo wpasupplicant iw wireless-regdb iproute2 iputils-ping netbase nftables iptables
   ca-certificates curl wget nano less htop git tmux rsync bash-completion man-db
   unattended-upgrades e2fsprogs dosfstools locales tzdata cron logrotate
   rmtfs tqftpserv qrtr-tools docker.io docker-compose-v2 docker-buildx"

@@ -35,12 +35,19 @@ mkdir -p "$R/etc/wpa_supplicant"
 # the chip has no address of its own; a fixed one lets the router recognise the phone
 mac=${WIFI_MAC:-02:$(od -An -N5 -tx1 /dev/urandom | sed 's/^ //;s/ /:/g')}
 printf '[Match]\nDriver=ath10k_snoc\n[Link]\nName=wlan0\nMACAddressPolicy=none\nMACAddress=%s\n' "$mac" > "$R/etc/systemd/network/10-wlan.link"
-[ -z "$WIFI_ADDRESS" ] || echo "RequestAddress=$WIFI_ADDRESS" >> "$R/etc/systemd/network/30-wifi.network"
+if [ -n "$WIFI_ADDRESS" ]; then
+    case $WIFI_ADDRESS in */*) ;; *) echo "WIFI_ADDRESS needs a prefix, such as /24" >&2; exit 1;; esac
+    [ -n "$WIFI_GATEWAY" ] || { echo "WIFI_ADDRESS needs WIFI_GATEWAY" >&2; exit 1; }
+    printf '[Match]\nName=wlan0\n[Network]\nAddress=%s\nGateway=%s\nDNS=%s\nMulticastDNS=yes\n' \
+        "$WIFI_ADDRESS" "$WIFI_GATEWAY" "$WIFI_DNS" > "$R/etc/systemd/network/30-wifi.network"
+fi
+install -d -o "${ids%:*}" -g "${ids#*:}" "$R/srv/apps"
 rm -f "$R/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$R/etc/resolv.conf"
 
 # services
 sc() { systemctl --root="$R" "$@" 2>/dev/null; }
 for u in systemd-networkd systemd-resolved systemd-timesyncd wpa_supplicant@wlan0 docker usb-gadget grow-root \
+         nftables zram-swap wifi-watch.timer \
          citrus-rmtfs citrus-tqftpserv citrus-modem charge-limit; do
     sc enable $u || true; [ "$(sc is-enabled $u)" = enabled ] || { echo "not enabled: $u" >&2; exit 1; }
 done
@@ -48,6 +55,7 @@ done
 mkdir -p "$U/multi-user.target.wants"; rm -f "$U/sockets.target.wants/ssh.socket" "$U/ssh.service.requires/ssh.socket"
 ln -sf /usr/lib/systemd/system/ssh.service "$U/multi-user.target.wants/ssh.service"; ln -sf /usr/lib/systemd/system/ssh.service "$U/sshd.service"
 for u in wpa_supplicant rmtfs tqftpserv; do sc disable $u || true; done
+rm -f "$U/multi-user.target.wants/ufw.service"   # older base archives contain it; nftables is used
 sc mask rmtfs.service tqftpserv.service sleep.target suspend.target hibernate.target systemd-networkd-wait-online.service
 sc set-default multi-user.target
 

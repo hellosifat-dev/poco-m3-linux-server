@@ -11,6 +11,9 @@
 Kernel: postmarketOS package `linux-nura-qcom-sm61x5` 7.2.3. Our device tree leaves out the display,
 touch, sound and cameras.
 
+5. `nftables` is the firewall, `zram-swap` adds compressed swap in memory, `wifi-watch.timer` checks every
+   minute that the router answers.
+
 ## What was learned
 
 - **`recovery` must keep Xiaomi's image.** With another image in it, the bootloader refused to start
@@ -21,4 +24,6 @@ touch, sound and cameras.
   `dwarves`) installed, or it is refused.
 - Windows refuses the USB network if the gadget has no serial number.
 - The Wi-Fi board data is `bdwlan.bin` from the `modem` partition, used as `board.bin`.
+- The kernel lacks some modules that `ufw` needs, so the firewall is a plain `nftables` file.
+- Some routers do not answer ping; `wifi-watch` asks for the hardware address instead.
 - The charging switch is bit 0 of register `0x1042` in the PMI632.

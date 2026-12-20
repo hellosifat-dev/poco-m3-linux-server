@@ -75,7 +75,8 @@ Leave the `recovery` partition as it is, see [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
     ssh USER@172.16.42.1          # USB cable
     ssh USER@ADDRESS              # Wi-Fi; the router shows the address
 
-A reservation in the router keeps the Wi-Fi address fixed. With a `poco` entry in `~/.ssh/config`:
+For a fixed address set `WIFI_ADDRESS` in `config.sh`, outside the range the router hands out, or make a
+reservation in the router. Both together are fine. With a `poco` entry in `~/.ssh/config`:
 
     sh scripts/check-server.sh poco
 
