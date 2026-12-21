@@ -1,0 +1,9 @@
+# Bots try SSH logins all day once port 22 is forwarded from outside. After 5 failures in 10 minutes
+# an address is blocked for an hour, longer each time it comes back. Home and USB addresses never are.
+[DEFAULT]
+ignoreip = 127.0.0.0/8 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+bantime = 1h
+bantime.increment = true
+bantime.maxtime = 1w
+findtime = 10m
+maxretry = 5

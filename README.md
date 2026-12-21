@@ -17,6 +17,7 @@ Tested on one phone on 2026-12-20, with a fresh installation made by these scrip
 | Network over the USB cable | Works, about 240 Mbit/s |
 | Docker, also with a database that survives restarts | Works |
 | Fixed address, firewall, Wi-Fi that reconnects by itself | Works |
+| Addresses that keep guessing SSH logins are blocked (fail2ban) | Works |
 | Charging stops before the battery is full | Works |
 | Rescue system in memory, SSH over USB | Works |
 | Terminal and server state on the screen, Power and Volume buttons | Works |

@@ -61,7 +61,7 @@ rm -f "$R/etc/resolv.conf"; ln -s ../run/systemd/resolve/stub-resolv.conf "$R/et
 # services
 sc() { systemctl --root="$R" "$@" 2>/dev/null; }
 for u in systemd-networkd systemd-resolved systemd-timesyncd wpa_supplicant@wlan0 docker usb-gadget grow-root \
-         nftables zram-swap wifi-watch.timer wifi-address \
+         nftables fail2ban zram-swap wifi-watch.timer wifi-address \
          citrus-rmtfs citrus-tqftpserv citrus-modem charge-limit phone-screen screen-button boot-splash; do
     sc enable $u || true; [ "$(sc is-enabled $u)" = enabled ] || { echo "not enabled: $u" >&2; exit 1; }
 done

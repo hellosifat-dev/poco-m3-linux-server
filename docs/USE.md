@@ -20,7 +20,9 @@ Forward ports in the router to the fixed address of the server, for example:
 | 80, 443 | 80, 443 | Websites |
 
 Forward single ports; do not put the server in the router's DMZ. Passwords are off, SSH accepts at most
-20 new connections a minute from one address, and bots will try anyway. Protect the key with a
+20 new connections a minute from one address, and an address with 5 failed logins in 10 minutes is blocked
+for an hour, longer when it returns (fail2ban; `sudo fail2ban-client status sshd` lists them). Addresses
+of your own network are never blocked. Bots will try anyway. Protect the key with a
 passphrase (`ssh-keygen -p`). Serve websites over HTTPS.
 
 

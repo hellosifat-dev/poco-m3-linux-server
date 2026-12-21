@@ -228,7 +228,7 @@ def setup_box(facts):
     """How to give the server a new Wi-Fi network: join its own hotspot, by hand or with the code."""
     s = facts.setup
     theme = read(os.path.expanduser("~/.config/phone-screen-theme"), "cognova")
-    code = run("qrencode", "-t", "UTF8i" if theme == "sampan" else "UTF8", "-m", "1", s["qr"]).splitlines()
+    code = run("qrencode", "-t", "UTF8i" if theme == "sampan" else "UTF8", "-m", "3", s["qr"]).splitlines()
     first = "No saved Wi-Fi in reach. Join" if facts.signal is None else "To choose another network, join"
     rows = [paint(f"{first} this server's own Wi-Fi", WHITE), paint("with a phone, then choose a network:", WHITE), "",
             paint(f"{'Name':<10}", ORANGE) + paint(s["name"], CYAN),
@@ -380,7 +380,7 @@ def help_page(load, facts, art):
                                                     ("Power, held", "menu: Wi-Fi, screen light ..."), ("Power, 5 s", "switch off")))) \
         + box("From a computer, over SSH", rows((("phone-screen", "type here, on this screen"), ("phone-screen run CMD", "run a command here"),
                                                  ("phone-screen tab Logs", "show a tab"), ("phone-screen light 40", "brightness in percent"),
-                                                 ("phone-screen theme sampan", "light: theme sampan, Ubuntu look: ubuntu")))) \
+                                                 ("phone-screen theme NAME", "cognova, sampan (light) or ubuntu")))) \
         + box("Wi-Fi", rows((("pocket-wifi", "saved networks"), ("pocket-wifi add NAME PASS", "save a network"),
                              ("pocket-wifi setup", "own hotspot, also by itself"), ("pocket-update --self", "update all, also these programs")))) \
         + box("Where things are", rows((("pocket", "logo and state of the server"), ("/srv/apps", "a folder for each app"), ("docker compose up -d", "start an app"),
