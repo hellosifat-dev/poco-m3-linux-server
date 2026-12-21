@@ -1,0 +1,15 @@
+[Unit]
+Description=Fixed address on the home Wi-Fi, an address from the network elsewhere
+After=wpa_supplicant@wlan0.service systemd-networkd.service
+BindsTo=wpa_supplicant@wlan0.service
+ConditionPathExists=/etc/pocket/wifi-home.network
+
+[Service]
+ExecStartPre=/bin/sleep 2
+ExecStartPre=/usr/local/sbin/wifi-address
+ExecStart=/usr/sbin/wpa_cli -i wlan0 -a /usr/local/sbin/wifi-address
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=wpa_supplicant@wlan0.service

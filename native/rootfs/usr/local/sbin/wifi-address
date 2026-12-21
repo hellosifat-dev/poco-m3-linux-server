@@ -1,0 +1,18 @@
+#!/bin/bash
+# Gives the server its fixed address only on a home network: one marked id_str="home" in
+# /etc/wpa_supplicant/wpa_supplicant-wlan0.conf. Everywhere else the network hands one out (DHCP).
+# Runs on every Wi-Fi event (wifi-address.service). The fixed settings are in /etc/pocket/wifi-home.network;
+# networkd cannot tell the networks apart on this kernel, so they are switched on in /run here.
+HOME=/etc/pocket/wifi-home.network LIVE=/run/systemd/network/29-wifi-home.network
+[ -f $HOME ] || exit 0
+status=$(wpa_cli -i wlan0 status 2>/dev/null)
+if grep -qx wpa_state=COMPLETED <<<"$status" && grep -qx id_str=home <<<"$status"; then
+    cmp -s $HOME $LIVE && exit 0
+    mkdir -p "${LIVE%/*}"; cp $HOME $LIVE; echo "home network: fixed address"
+elif grep -qx wpa_state=COMPLETED <<<"$status"; then
+    [ -e $LIVE ] || exit 0
+    rm -f $LIVE; echo "away from home: address from the network"
+else
+    exit 0
+fi
+networkctl reload; networkctl reconfigure wlan0

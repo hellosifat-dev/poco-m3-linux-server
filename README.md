@@ -20,6 +20,9 @@ Tested on one phone on 2026-12-20, with a fresh installation made by these scrip
 | Charging stops before the battery is full | Works |
 | Rescue system in memory, SSH over USB | Works |
 | Terminal and server state on the screen, Power and Volume buttons | Works |
+| Menu on the buttons: Wi-Fi, screen light, restart, switch off | Works |
+| New Wi-Fi away from home: own setup hotspot with a page and QR code | Works |
+| `pocket-update`: Ubuntu, Docker apps and these programs at once | Works |
 | Touch, sound, camera, mobile network, Bluetooth | Not working or not tried |
 | Running for weeks | Not tested |
 

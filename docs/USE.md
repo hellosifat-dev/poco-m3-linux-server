@@ -24,7 +24,27 @@ Forward single ports; do not put the server in the router's DMZ. Passwords are o
 passphrase (`ssh-keygen -p`). Serve websites over HTTPS.
 
 
-Ubuntu installs security updates by itself. The kernel is not updated that way: build new images.
+Ubuntu installs security updates by itself. `pocket-update` updates everything at once: Ubuntu packages,
+then the Docker apps in `/srv/apps`; `pocket-update --self` also brings the Pocket Linux programs (screen,
+buttons, Wi-Fi helpers) up to date from this repository. The kernel is not updated that way: build new images.
+
+## Wi-Fi away from home
+
+The server keeps the networks from `config.sh` and any you add. On the home networks it takes its fixed
+address; on any other network it asks that network for one.
+
+```sh
+pocket-wifi                      # saved networks and the connection now
+pocket-wifi scan                 # networks in reach
+pocket-wifi add NAME PASSWORD    # save a network; the newest is preferred
+pocket-wifi remove NAME
+pocket-wifi setup on|off         # the setup hotspot, see below
+```
+
+Without a computer: when no saved network has been in reach for about two minutes, the phone opens its own
+Wi-Fi, `PocketLinux-XXXX`. Its name, password and a QR code show in the tab Network. Join it with a phone,
+and a page opens (or go to `http://10.42.0.1`) to choose a network and type its password. Once the server
+is connected, the hotspot turns off by itself. The buttons can do the same (menu, below).
 
 `/srv/apps` belongs to your user: a good place for one folder per app, each with its `compose.yaml`.
 
@@ -48,7 +68,13 @@ The screen shows the state of the server and a terminal. It has no touch; use th
 |---|---|
 | Volume | Next or previous tab: Home, Apps, Monitor, Network, Logs, Help |
 | Power, short | Light on or off |
+| Power, held for a second | Opens the menu |
 | Power, held for 5 seconds | Shuts the server down |
+
+The menu: Volume moves, Power chooses, Power held closes it. It shows the Wi-Fi connection, joins a network
+in reach (a password is typed letter by letter: Volume picks a key, Power types it, Power held jumps to
+the next group a, 0, A, symbols, Delete/Join), turns the setup hotspot on or off, forgets a network, sets
+the screen light, and restarts or switches off the phone.
 
 Over SSH, `phone-screen` opens the same terminal: what you type appears on the phone. Leave with Ctrl-b, then d.
 
