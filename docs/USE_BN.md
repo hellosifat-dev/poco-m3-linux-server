@@ -12,6 +12,7 @@ ssh USER@172.16.42.1    # USB cable দিয়ে
 - কোনো button না চাপলে ১০ মিনিট পরে screen নিজে নিভে যায়; যেকোনো button চাপলে জ্বলে।
 - Wall charger ব্যবহার করুন। Computer-এর USB থেকে ফোন প্রায় যতটা খরচ করে ততটুকুই পায়, ব্যাটারি ভরে না। Volume দিয়ে নড়ে, Power দিয়ে বাছাই, Power চেপে ধরলে বন্ধ।
 - বাইরে নিয়ে গেলে: চেনা Wi-Fi না পেলে ২ মিনিট পরে ফোন নিজের Wi-Fi খোলে (`PocketLinux-XXXX`)। নাম, password আর QR code Network ট্যাবে দেখা যায়। অন্য ফোন দিয়ে ওটায় ঢুকলে একটা page খোলে, সেখান থেকে নতুন Wi-Fi বেছে password দিন। Computer থেকে: `pocket-wifi add NAME PASSWORD`।
+- Flashlight: `pocket-hw torch on` / `off`, vibration: `pocket-hw vibrate 500`; menu থেকেও করা যায়। microSD card দিলে `/media/sdcard`-এ পাওয়া যায়।
 - `pocket-update` দিলে সব update হয়; `pocket-update --self` দিলে এই project-এর programs-ও।
 - `phone-screen` command দিলে computer থেকে যা লিখবেন, ফোনের screen-এও তা দেখা যাবে।
 - ফোন USB বা চার্জারে লাগানো রাখুন। ব্যাটারি বেশি ভরলে charging নিজে থামে।

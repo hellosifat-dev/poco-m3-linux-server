@@ -408,3 +408,47 @@
 		};
 	};
 };
+
+/* Vibration motor */
+&pmi632_vib {
+	status = "okay";
+};
+
+/*
+ * Rear flash: both channels of the PMI632 flash block together, used as a torch. The block reads as
+ * subtype 5, which the kernel's leds-qcom-flash does not know; native/kernel/flash builds it with
+ * that subtype added (same registers as the PMI8998, two channels).
+ */
+&spmi_bus {
+	pmic@3 {
+		pmi632_flash: led-controller@d300 {
+			compatible = "qcom,pmi632-flash-led", "qcom,spmi-flash-led";
+			reg = <0xd300>;
+
+			led-0 {
+				function = LED_FUNCTION_FLASH;
+				color = <LED_COLOR_ID_WHITE>;
+				led-sources = <1>, <2>;
+				led-max-microamp = <200000>;
+				flash-max-microamp = <500000>;
+				flash-max-timeout-us = <500000>;
+			};
+		};
+	};
+};
+
+/*
+ * microSD card. Supplies as in the stock firmware (L22A for the card, L5A for its signals). The card
+ * is found by asking it (broken-cd) rather than by the detect pin, whose polarity is not known here.
+ */
+&sdhc_2 {
+	vmmc-supply = <&pm6125_l22a>;
+	vqmmc-supply = <&pm6125_l5a>;
+	pinctrl-names = "default", "sleep";
+	pinctrl-0 = <&sdc2_state_on>;
+	pinctrl-1 = <&sdc2_state_off>;
+	broken-cd;
+	no-sdio;
+	no-mmc;
+	status = "okay";
+};

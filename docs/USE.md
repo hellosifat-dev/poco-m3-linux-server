@@ -97,6 +97,18 @@ itself Pocket Linux; its packages and updates are those of Ubuntu 24.04, and pro
 Anyone near the phone can read the screen. Switch the light off if that matters. The name, the logo and
 the colours are in `/usr/local/lib/phone-screen`.
 
+## Parts of the phone
+
+```sh
+pocket-hw                 # flashlight, vibration motor and memory card
+pocket-hw torch on|off    # the flashlight on the back, as a torch
+pocket-hw vibrate 500     # the motor, in milliseconds
+```
+
+A microSD card is mounted at `/media/sdcard` when it is put in (exFAT, FAT, ext4; NTFS read only); the
+tabs Home and Monitor then show its space. The menu of the buttons switches the flashlight and tries the
+motor too.
+
 ## Battery
 
 `charge-limit.service` stops charging at 4.05 V and starts again at 3.88 V; the phone runs from USB in

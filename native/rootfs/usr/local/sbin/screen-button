@@ -4,7 +4,8 @@
 Power switches the light of the screen, Volume changes the tab.
 Power, held for a second, opens the menu: Volume moves, Power chooses, holding Power closes it.
 In the keyboard for a password, holding Power jumps to the next group of keys (a, 0, A, -, Delete).
-The menu sets up Wi-Fi (also with a password typed by the buttons), the screen light and how soon
+The menu sets up Wi-Fi (also with a password typed by the buttons), the flashlight, the vibration
+motor, the screen light and how soon
 the screen turns off by itself, and restarts or switches off the phone (only after a question).
 Its state goes to /run/phone-menu/state.json, which phone-screen/menu.py shows in the tab Menu.
 The light goes off after some minutes without a button (10 unless chosen otherwise) and comes on
@@ -189,7 +190,10 @@ class Menu:
     # the screens
     def main(self):
         ssid, _ = wifi_now()
+        torch = read("/sys/class/leds/white:flash/brightness", "0") not in ("0", "")
         return [(f"Wi-Fi            {ssid or 'not connected'}"[:44], self.wifi),
+                (f"Flashlight       {'on' if torch else 'off'}", lambda: self.toggle("pocket-hw", "torch", "off" if torch else "on")),
+                ("Vibrate", lambda: run("pocket-hw", "vibrate", "600")),
                 (f"Screen light     {read(SAVED, '') + '%' if read(SAVED, '') else 'as it is'}", self.brightness),
                 (f"Screen off after {minutes_text(off_after())}", self.timeout),
                 ("Restart the phone", lambda: self.confirm("Restart the phone?", ["systemctl", "reboot"])),
@@ -204,6 +208,10 @@ class Menu:
             light(True, p)
             self.back()
         self.push("Screen light", [(f"{p}%", lambda p=p: pick(p)) for p in (10, 25, 50, 75, 100)] + [("Back", self.back)])
+
+    def toggle(self, *command):
+        run(*command)
+        self.refresh()
 
     def timeout(self):
         def pick(m):

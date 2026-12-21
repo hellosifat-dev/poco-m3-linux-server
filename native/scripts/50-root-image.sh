@@ -13,6 +13,7 @@ setcap cap_net_raw+ep "$R/usr/bin/ping"
 # kernel modules and Wi-Fi firmware
 rm -rf "$R/usr/lib/modules/$V"; mkdir -p "$R/usr/lib/modules"; cp -r "$W/kpkg/usr/lib/modules/$V" "$R/usr/lib/modules/"
 install -D -m644 "$W/pmi632_charge_limit.ko" "$R/usr/lib/modules/$V/extra/pmi632_charge_limit.ko"
+install -D -m644 "$W/leds-qcom-flash.ko" "$R/usr/lib/modules/$V/extra/leds-qcom-flash.ko"
 depmod -b "$R" "$V"; chown -R root:root "$R/usr/lib/modules"
 install -D -m644 "$W/kpkg/boot/config" "$R/boot/config-$V"
 install -D -m644 "$DATA/inputs/firmware-5.bin" "$R/usr/lib/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin"; mkdir -p "$R/mnt/modem"

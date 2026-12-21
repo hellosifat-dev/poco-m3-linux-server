@@ -19,6 +19,7 @@ LIGHT = "/sys/class/backlight/backlight/bl_power"
 STEP = 3
 NEWS = ("sshd", "sudo", "dockerd", "charge-limit", "wifi-watch", "wpa_supplicant", "unattended-upgrade")     # for Home
 SERVICES = {"SSH": "ssh", "Docker": "docker", "Firewall": "nftables", "Wi-Fi": "wpa_supplicant@wlan0", "Updates": "unattended-upgrades"}
+SDCARD = "/media/sdcard"
 REST = "/run/charge-limit/battery"    # voltage at rest, written by charge-limit
 # voltage at rest and charge left of the phone's lithium polymer cell (4.4 V when full)
 CURVE = [(4.35, 100), (4.2, 90), (4.08, 80), (3.98, 70), (3.9, 60), (3.84, 50), (3.8, 40), (3.77, 30), (3.73, 20),
@@ -207,6 +208,14 @@ def disk():
     return meter("Disk", d.used / d.total, f"{d.free / 1e9:.0f} GB free")
 
 
+def sdcard():
+    """The memory card, when one is in."""
+    if not os.path.ismount(SDCARD):
+        return []
+    d = shutil.disk_usage(SDCARD)
+    return [meter("SD card", d.used / d.total, f"{d.free / 1e9:.0f} of {d.total / 1e9:.0f} GB free")]
+
+
 def battery(facts):
     volt, part = facts.volts, facts.percent
     if part is None:
@@ -283,6 +292,8 @@ def home(load, facts, art):
     system = [small("CPU", load.cores[0], f"{load.cores[0] * 100:.0f}% {heat()}°C", CYAN),
               small("Memory", used / m["MemTotal"], f"{used / 1048576:.1f}/{m['MemTotal'] / 1048576:.1f} GB", BLUE),
               small("Disk", d.used / d.total, f"{d.free / 1e9:.0f} GB free", YELLOW),
+              *([small("SD card", c.used / c.total, f"{c.free / 1e9:.0f} GB free", YELLOW)]
+                if os.path.ismount(SDCARD) and (c := shutil.disk_usage(SDCARD)) else []),
               small("Battery", (volt - 3.4) / 1.0 if facts.percent is None else facts.percent / 100, facts.battery_text(),
                     GREEN if (facts.percent or (volt - 3.4) * 100) > 20 else RED, warn=False)]
     signal = f"{facts.signal} dBm" if facts.signal is not None else "none"
@@ -337,7 +348,7 @@ def monitor(load, facts, art):
     out = [""] + box("Processor", [meter("CPU", load.cores[0], f"{load.cores[0] * 100:3.0f}%  {heat()} °C"),
                                    f"{'History':<8}" + graph(load.cpu, 51, BLUE, 1), ""]
                      + [meter(f"Core {i}", x, f"{x * 100:3.0f}%") for i, x in enumerate(load.cores[1:])])
-    out += box("Storage", [*memory(), disk(), battery(facts)])
+    out += box("Storage", [*memory(), disk(), *sdcard(), battery(facts)])
     rows = [f"{name[:34]:<36}{cpu:5.1f}%  {size:6.0f} MB" for cpu, size, name in programs()[:22]]
     return out + box("Busiest programs", [paint(f"{'Name':<36}{'CPU':>6}  {'Memory':>9}", ORANGE)] + rows)
 
@@ -405,7 +416,8 @@ def help_page(load, facts, art):
                                                  ("phone-screen tab Logs", "show a tab"), ("phone-screen light 40", "brightness in percent"),
                                                  ("phone-screen theme NAME", "cognova, sampan (light) or ubuntu")))) \
         + box("Wi-Fi", rows((("pocket-wifi", "saved networks"), ("pocket-wifi add NAME PASS", "save a network"),
-                             ("pocket-wifi setup", "own hotspot, also by itself"), ("pocket-update --self", "update all, also these programs")))) \
+                             ("pocket-wifi setup", "own hotspot, also by itself"), ("pocket-update --self", "update all, also these programs"),
+                             ("pocket-hw torch on", "flashlight; also vibrate, state")))) \
         + box("Where things are", rows((("pocket", "logo and state of the server"), ("/srv/apps", "a folder for each app"), ("docker compose up -d", "start an app"),
                                         ("docker compose logs -f", "what an app says"), ("journalctl -f", "what the system says"))))
 

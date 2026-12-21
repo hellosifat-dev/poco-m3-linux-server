@@ -24,6 +24,8 @@ Tested on one phone on 2026-12-20, with a fresh installation made by these scrip
 | Menu on the buttons: Wi-Fi, screen light, restart, switch off | Works |
 | New Wi-Fi away from home: own setup hotspot with a page and QR code | Works |
 | `pocket-update`: Ubuntu, Docker apps and these programs at once | Works |
+| Flashlight and vibration motor (`pocket-hw`, also in the menu) | Works; the driver answers, not yet seen and felt |
+| microSD card, mounted at `/media/sdcard` | The card reader starts; not yet tried with a card |
 | Touch, sound, camera, mobile network, Bluetooth | Not working or not tried |
 | Running for weeks | Not tested |
 

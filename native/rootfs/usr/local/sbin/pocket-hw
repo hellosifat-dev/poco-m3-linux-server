@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Parts of the phone that a server can use: flashlight, vibration motor, memory card.
+
+  pocket-hw                      the state of each part
+  pocket-hw torch on|off         the flashlight on the back (200 mA, a torch, not a camera flash)
+  pocket-hw vibrate [MS]         the vibration motor, 400 ms unless told otherwise
+  pocket-hw beep                 the same as vibrate: this phone has no working speaker
+
+The flashlight needs leds-qcom-flash with the PMI632 added (native/kernel/flash); a memory card is
+mounted at /media/sdcard when it is put in (pocket-sdcard).
+"""
+import fcntl
+import glob
+import os
+import shutil
+import struct
+import sys
+import time
+
+TORCH = "/sys/class/leds/white:flash"
+CARD = "/media/sdcard"
+EV_FF, FF_RUMBLE = 0x15, 0x50
+EVIOCSFF = 0x40304580           # _IOW('E', 0x80, struct ff_effect), 48 bytes on arm64
+
+
+def read(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return default
+
+
+def torch_on():
+    return read(f"{TORCH}/brightness", "0") not in ("0", "")
+
+
+def torch(on):
+    if not os.path.isdir(TORCH):
+        raise SystemExit("No flashlight: the module leds-qcom-flash is not loaded.")
+    with open(f"{TORCH}/brightness", "w") as f:
+        f.write(read(f"{TORCH}/max_brightness", "255") if on else "0")
+
+
+def motor():
+    found = glob.glob("/dev/input/by-path/*vibrator*-event")
+    return found[0] if found else None
+
+
+def vibrate(ms=400):
+    path = motor()
+    if not path:
+        raise SystemExit("No vibration motor found.")
+    ms = max(1, min(int(ms), 5000))
+    fd = os.open(path, os.O_RDWR)
+    try:
+        # struct ff_effect: type, id (-1: new), direction, trigger, replay (length, delay), rumble (strong, weak)
+        effect = bytearray((struct.pack("HhHHHHH", FF_RUMBLE, -1, 0, 0, 0, ms, 0) + struct.pack("HH", 0xC000, 0)).ljust(48, b"\0"))
+        fcntl.ioctl(fd, EVIOCSFF, effect)
+        number = struct.unpack("h", effect[2:4])[0]
+        os.write(fd, struct.pack("llHHi", 0, 0, EV_FF, number, 1))
+        time.sleep(ms / 1000 + 0.05)
+    finally:
+        os.close(fd)
+
+
+def status():
+    print(f"{'Flashlight':<14}{('on' if torch_on() else 'off') if os.path.isdir(TORCH) else 'not found'}")
+    print(f"{'Vibration':<14}{'ready' if motor() else 'not found'}")
+    if os.path.ismount(CARD):
+        d = shutil.disk_usage(CARD)
+        print(f"{'Memory card':<14}{CARD}, {d.free / 1e9:.1f} of {d.total / 1e9:.1f} GB free")
+    else:
+        print(f"{'Memory card':<14}{'in, not mounted' if glob.glob('/dev/mmcblk0') else 'none'}")
+
+
+def main(args):
+    if args and os.geteuid() != 0:
+        os.execvp("sudo", ["sudo", sys.argv[0], *args])
+    if not args:
+        status()
+    elif args[0] == "torch" and len(args) == 2 and args[1] in ("on", "off"):
+        torch(args[1] == "on")
+    elif args[0] in ("vibrate", "beep") and len(args) <= 2:
+        vibrate(args[1] if len(args) == 2 else 400)
+    else:
+        print(__doc__.strip())
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
