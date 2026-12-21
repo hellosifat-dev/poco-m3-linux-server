@@ -4,6 +4,8 @@ After=systemd-modules-load.service
 [Service]
 ExecStartPre=/sbin/modprobe -a qcom_spmi_adc5 pmi632_charge_limit
 ExecStart=/usr/local/sbin/charge-limit
+RuntimeDirectory=charge-limit
+RuntimeDirectoryPreserve=yes
 Restart=always
 RestartSec=20
 [Install]

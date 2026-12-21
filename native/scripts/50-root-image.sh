@@ -44,9 +44,10 @@ mkdir -p "$R/etc/wpa_supplicant"
  # a second network on the same router (for example its other band) is used when the first is out of reach
  [ -z "${WIFI_SSID2:-}" ] || wifi_network "$WIFI_SSID2" "$WIFI_PASSWORD2" 1
 ) > "$R/etc/wpa_supplicant/wpa_supplicant-wlan0.conf"
-# the chip has no address of its own; a fixed one lets the router recognise the phone
+# the chip has no address of its own; a fixed one lets the router recognise the phone (only wlan0,
+# not the setup hotspot that pocket-wifi adds)
 mac=${WIFI_MAC:-02:$(od -An -N5 -tx1 /dev/urandom | sed 's/^ //;s/ /:/g')}
-printf '[Match]\nDriver=ath10k_snoc\n[Link]\nName=wlan0\nMACAddressPolicy=none\nMACAddress=%s\n' "$mac" > "$R/etc/systemd/network/10-wlan.link"
+printf '[Match]\nDriver=ath10k_snoc\nOriginalName=wlan0\n[Link]\nName=wlan0\nMACAddressPolicy=none\nMACAddress=%s\n' "$mac" > "$R/etc/systemd/network/10-wlan.link"
 if [ -n "$WIFI_ADDRESS" ]; then
     case $WIFI_ADDRESS in */*) ;; *) echo "WIFI_ADDRESS needs a prefix, such as /24" >&2; exit 1;; esac
     [ -n "$WIFI_GATEWAY" ] || { echo "WIFI_ADDRESS needs WIFI_GATEWAY" >&2; exit 1; }
@@ -70,7 +71,7 @@ mkdir -p "$U/multi-user.target.wants"; rm -f "$U/sockets.target.wants/ssh.socket
 ln -sf /usr/lib/systemd/system/ssh.service "$U/multi-user.target.wants/ssh.service"; ln -sf /usr/lib/systemd/system/ssh.service "$U/sshd.service"
 for u in wpa_supplicant rmtfs tqftpserv getty@tty1; do sc disable $u || true; done
 rm -f "$U/multi-user.target.wants/ufw.service"   # older base archives contain it; nftables is used
-sc mask rmtfs.service tqftpserv.service hostapd.service sleep.target suspend.target hibernate.target systemd-networkd-wait-online.service
+sc mask rmtfs.service tqftpserv.service hostapd.service motd-news.service motd-news.timer sleep.target suspend.target hibernate.target systemd-networkd-wait-online.service
 sc set-default multi-user.target
 
 # image; grow-root.service enlarges it on the first start

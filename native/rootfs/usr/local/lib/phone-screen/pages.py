@@ -19,6 +19,10 @@ LIGHT = "/sys/class/backlight/backlight/bl_power"
 STEP = 3
 NEWS = ("sshd", "sudo", "dockerd", "charge-limit", "wifi-watch", "wpa_supplicant", "unattended-upgrade")     # for Home
 SERVICES = {"SSH": "ssh", "Docker": "docker", "Firewall": "nftables", "Wi-Fi": "wpa_supplicant@wlan0", "Updates": "unattended-upgrades"}
+REST = "/run/charge-limit/battery"    # voltage at rest, written by charge-limit
+# voltage at rest and charge left of the phone's lithium polymer cell (4.4 V when full)
+CURVE = [(4.35, 100), (4.2, 90), (4.08, 80), (3.98, 70), (3.9, 60), (3.84, 50), (3.8, 40), (3.77, 30), (3.73, 20),
+         (3.68, 10), (3.55, 5), (3.4, 0)]
 SETUP = "/run/pocket-setup/info"     # written by pocket-wifi while its setup hotspot is on
 WIDTH = 63
 blocks = " ▁▂▃▄▅▆▇█"
@@ -171,6 +175,21 @@ class Facts:
     def charging(self):
         return read(self.charge) == "1"
 
+    @property
+    def percent(self):
+        """Charge left, guessed from the voltage at rest that charge-limit measures; None before the first."""
+        try:
+            volt = int(read(REST).split()[0]) / 1e6
+        except (IndexError, ValueError):
+            return None
+        for (v1, p1), (v2, p2) in zip(CURVE, CURVE[1:]):
+            if volt >= v2:
+                return round(p2 + (p1 - p2) * min(1, (volt - v2) / (v1 - v2)))
+        return 0
+
+    def battery_text(self):
+        return f"{self.percent}%" if self.percent is not None else f"{self.volts:.2f} V"
+
 
 def meter(name, part, text, color=None):
     return f"{name:<8}" + bar(part, 30, color or level(part)) + "  " + text
@@ -189,9 +208,12 @@ def disk():
 
 
 def battery(facts):
-    volt = facts.volts
-    return meter("Battery", (volt - 3.4) / 1.0, f"{volt:.2f} V {'charging' if facts.charging else 'on hold'}",
-                 GREEN if volt > 3.6 else RED)
+    volt, part = facts.volts, facts.percent
+    if part is None:
+        return meter("Battery", (volt - 3.4) / 1.0, f"{volt:.2f} V {'charging' if facts.charging else 'on hold'}",
+                     GREEN if volt > 3.6 else RED)
+    return meter("Battery", part / 100, f"about {part}%, {'charging' if facts.charging else 'on hold'}",
+                 GREEN if part > 20 else RED)
 
 
 def heat():
@@ -221,7 +243,7 @@ def top_bar(facts):
         good = 1 + sum(facts.signal > x for x in (-75, -65, -55))
         wifi = "#[fg=brightwhite]" + "▂▄▆█"[:good] + "#[fg=brightblack]" + "▂▄▆█"[good:]
     run("tmux", "-L", "phone", "set", "-g", "@left", time.strftime("#[fg=brightwhite,bold]%H:%M#[default]  %a %d %b"),
-        ";", "set", "-g", "@right", f"{wifi}  #[fg=brightwhite]{facts.volts:.2f} V{' +' if facts.charging else ''}")
+        ";", "set", "-g", "@right", f"{wifi}  #[fg=brightwhite]{facts.battery_text()}{' +' if facts.charging else ''}")
 
 
 def setup_box(facts):
@@ -261,7 +283,8 @@ def home(load, facts, art):
     system = [small("CPU", load.cores[0], f"{load.cores[0] * 100:.0f}% {heat()}°C", CYAN),
               small("Memory", used / m["MemTotal"], f"{used / 1048576:.1f}/{m['MemTotal'] / 1048576:.1f} GB", BLUE),
               small("Disk", d.used / d.total, f"{d.free / 1e9:.0f} GB free", YELLOW),
-              small("Battery", (volt - 3.4) / 1.0, f"{volt:.2f} V", GREEN if volt > 3.6 else RED, warn=False)]
+              small("Battery", (volt - 3.4) / 1.0 if facts.percent is None else facts.percent / 100, facts.battery_text(),
+                    GREEN if (facts.percent or (volt - 3.4) * 100) > 20 else RED, warn=False)]
     signal = f"{facts.signal} dBm" if facts.signal is not None else "none"
     network = [f"↓ {speed(load.rates[0]):<9}" + graph(load.down, 17, CYAN),
                f"↑ {speed(load.rates[1]):<9}" + graph(load.up, 17, ORANGE),
@@ -377,7 +400,7 @@ def help_page(load, facts, art):
 
     about = [f"{facts.system}, based on {facts.base}", paint("Free software, GPL-2.0", DIM)]
     return [""] + box("About", about) + box("Buttons of the phone", rows((("Volume", "next or previous tab"), ("Power", "light on or off"),
-                                                    ("Power, held", "menu: Wi-Fi, screen light ..."), ("Power, 5 s", "switch off")))) \
+                                                    ("Power, held", "menu: Wi-Fi, screen, restart, off")))) \
         + box("From a computer, over SSH", rows((("phone-screen", "type here, on this screen"), ("phone-screen run CMD", "run a command here"),
                                                  ("phone-screen tab Logs", "show a tab"), ("phone-screen light 40", "brightness in percent"),
                                                  ("phone-screen theme NAME", "cognova, sampan (light) or ubuntu")))) \

@@ -4,9 +4,11 @@
 Power switches the light of the screen, Volume changes the tab.
 Power, held for a second, opens the menu: Volume moves, Power chooses, holding Power closes it.
 In the keyboard for a password, holding Power jumps to the next group of keys (a, 0, A, -, Delete).
-The menu sets up Wi-Fi (also with a password typed by the buttons) and the screen light, and
-restarts or switches off the phone. Held for 5 seconds, Power still switches the phone off (logind). Its state goes to
-/run/phone-menu/state.json, which phone-screen/menu.py shows in the tab Menu.
+The menu sets up Wi-Fi (also with a password typed by the buttons), the screen light and how soon
+the screen turns off by itself, and restarts or switches off the phone (only after a question).
+Its state goes to /run/phone-menu/state.json, which phone-screen/menu.py shows in the tab Menu.
+The light goes off after some minutes without a button (10 unless chosen otherwise) and comes on
+for the setup hotspot, so its name and password can be read.
 """
 import glob
 import json
@@ -22,6 +24,8 @@ EV_KEY, DOWN, UP, POWER = 1, 114, 115, 116
 BACKLIGHT = "/sys/class/backlight/backlight"
 LIGHT, LEVEL, MAX = f"{BACKLIGHT}/bl_power", f"{BACKLIGHT}/brightness", f"{BACKLIGHT}/max_brightness"
 SAVED = "/var/lib/pocket/screen-light"       # percent, chosen in the menu
+TIMEOUT = "/var/lib/pocket/screen-timeout"   # minutes without a button until the light goes off; 0: never
+SETUP = "/run/pocket-setup/info"
 USER = pwd.getpwuid(1000).pw_name
 STATE = "/run/phone-menu/state.json"
 VIEW = "/usr/local/lib/phone-screen/menu.py"
@@ -75,6 +79,17 @@ def wifi_now():
 def saved_networks():
     return [line.strip().removesuffix("(open)").strip() for line in run("pocket-wifi").splitlines()
             if line.startswith("  ") and line.strip()] if os.path.exists(CONF) else []
+
+
+def off_after():
+    try:
+        return int(read(TIMEOUT, "10"))
+    except ValueError:
+        return 10
+
+
+def minutes_text(m):
+    return f"{m} min" if m else "never"
 
 
 class Menu:
@@ -176,6 +191,7 @@ class Menu:
         ssid, _ = wifi_now()
         return [(f"Wi-Fi            {ssid or 'not connected'}"[:44], self.wifi),
                 (f"Screen light     {read(SAVED, '') + '%' if read(SAVED, '') else 'as it is'}", self.brightness),
+                (f"Screen off after {minutes_text(off_after())}", self.timeout),
                 ("Restart the phone", lambda: self.confirm("Restart the phone?", ["systemctl", "reboot"])),
                 ("Switch the phone off", lambda: self.confirm("Switch the phone off?", ["systemctl", "poweroff"])),
                 ("Close", self.close)]
@@ -188,6 +204,14 @@ class Menu:
             light(True, p)
             self.back()
         self.push("Screen light", [(f"{p}%", lambda p=p: pick(p)) for p in (10, 25, 50, 75, 100)] + [("Back", self.back)])
+
+    def timeout(self):
+        def pick(m):
+            os.makedirs(os.path.dirname(TIMEOUT), exist_ok=True)
+            with open(TIMEOUT, "w") as f:
+                f.write(f"{m}\n")
+            self.back()
+        self.push("Screen off after", [(minutes_text(m), lambda m=m: pick(m)) for m in (2, 5, 10, 30, 0)] + [("Back", self.back)])
 
     def confirm(self, question, command):
         def yes():
@@ -286,20 +310,29 @@ def main():
     menu = Menu()
     held = {}           # code: (time pressed, time of the last repeat)
     power_done = False  # the long press already acted
+    active = time.monotonic()           # the last button, or when the light came on
+    was_on, had_setup = is_on(), False
     while True:
-        now = time.monotonic()
-        timeout = None
-        if held:
-            timeout = 0.05
-        elif menu.open:
-            timeout = 1
+        timeout = 0.05 if held else 1 if menu.open else 5
         ready = select.select(buttons, [], [], timeout)[0]
         now = time.monotonic()
+        # the light: on for the setup hotspot, off after a while without a button
+        setup = os.path.exists(SETUP)
+        if setup and not had_setup:
+            light(True)
+        had_setup = setup
+        on = is_on()
+        if on and not was_on:           # also when switched on over SSH (phone-screen light)
+            active = now
+        if on and not menu.open and off_after() and now - active > off_after() * 60:
+            light(False)
+            on = False
+        was_on = on
         for button in ready:
             _, _, kind, code, value = EVENT.unpack(button.read(EVENT.size))
             if kind != EV_KEY or code not in (UP, DOWN, POWER) or value == 2:
                 continue
-            menu.last = now
+            menu.last = active = now
             if value == 1:
                 held[code] = (now, now)
                 if code == POWER:

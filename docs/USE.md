@@ -71,12 +71,16 @@ The screen shows the state of the server and a terminal. It has no touch; use th
 | Volume | Next or previous tab: Home, Apps, Monitor, Network, Logs, Help |
 | Power, short | Light on or off |
 | Power, held for a second | Opens the menu |
-| Power, held for 5 seconds | Shuts the server down |
+| Power, held for about 15 seconds | The phone restarts by itself (when nothing else answers) |
 
 The menu: Volume moves, Power chooses, Power held closes it. It shows the Wi-Fi connection, joins a network
 in reach (a password is typed letter by letter: Volume picks a key, Power types it, Power held jumps to
 the next group a, 0, A, symbols, Delete/Join), turns the setup hotspot on or off, forgets a network, sets
-the screen light, and restarts or switches off the phone.
+the screen light and how soon the screen turns off, and restarts or switches off the phone (each after a
+question, so a long press cannot switch the server off by mistake).
+
+The light goes off after 10 minutes without a button, which saves power and keeps the screen from wearing.
+Any button brings it back; the setup hotspot switches it on by itself so its name and password can be read.
 
 Over SSH, `phone-screen` opens the same terminal: what you type appears on the phone. Leave with Ctrl-b, then d.
 
@@ -96,7 +100,11 @@ the colours are in `/usr/local/lib/phone-screen`.
 ## Battery
 
 `charge-limit.service` stops charging at 4.05 V and starts again at 3.88 V; the phone runs from USB in
-between. A phone battery on a charger for months can still swell, which is a fire risk. Keep the phone
+between. While charging, the battery reads up to 0.4 V higher than it is, so charging pauses for 15 seconds
+every 5 minutes for a reading at rest. The screen shows the charge guessed from that reading.
+
+Use a wall charger. A computer's USB port gives the phone about as much as it uses, so the battery hardly
+fills there, and with the light on it can even run down. A phone battery on a charger for months can still swell, which is a fire risk. Keep the phone
 uncovered and cool, and look at it now and then.
 
 ## When it does not answer

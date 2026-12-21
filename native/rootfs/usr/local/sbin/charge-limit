@@ -1,19 +1,34 @@
 #!/bin/bash
 # Battery voltage decides: stop charging at HIGH, start again at LOW. The phone runs from
 # USB while charging is off. Any failure to read turns charging on.
-HIGH=${HIGH:-4050000} LOW=${LOW:-3880000} HOT=${HOT:-45000}
+# While charging, the reading is up to 0.4 V too high, so the voltage is measured at rest: charging
+# pauses for 15 seconds every 5 minutes. The last voltage at rest goes to /run/charge-limit/battery
+# (microvolts, then the time), for the phone screen.
+HIGH=${HIGH:-4050000} LOW=${LOW:-3880000} PAUSE=${PAUSE:-15} EVERY=${EVERY:-300}
 S=$(echo /sys/bus/platform/drivers/pmi632-charge-limit/*/charging_enabled)
 V=$(grep -lx vbat_sns /sys/bus/iio/devices/*/in_voltage*_label 2>/dev/null | head -1); V=${V%_label}_input
-set_charge() { [ "$(cat "$S")" = "$1" ] || { echo "$1" > "$S"; echo "charging=$1 at ${v} uV, ${t} mC"; }; }
+OUT=/run/charge-limit/battery
 trap 'echo 1 > "$S"; exit 0' TERM INT
-while :; do
+volts() {
     v=$(cat "$V" 2>/dev/null); t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
     case $v in ''|*[!0-9]*) v=0;; esac
-    # iio reports millivolts; keep microvolts here
+    # iio reports millivolts on some kernels; keep microvolts here
     [ "$v" -lt 10000 ] && v=$((v * 1000))
-    if [ "$v" -lt 3000000 ]; then set_charge 1
-    elif [ "$v" -ge "$HIGH" ]; then set_charge 0
-    elif [ "$v" -le "$LOW" ]; then set_charge 1
+}
+want=$(cat "$S" 2>/dev/null || echo 1)
+while :; do
+    if [ "$want" = 1 ]; then
+        echo 0 > "$S"; sleep "$PAUSE" & wait $!
     fi
-    sleep 60 & wait $!
+    volts
+    [ "$v" -ge 3000000 ] && echo "$v $(date +%s)" > "$OUT.new" && mv "$OUT.new" "$OUT"
+    new=$want
+    if [ "$v" -lt 3000000 ]; then new=1
+    elif [ "$v" -ge "$HIGH" ]; then new=0
+    elif [ "$v" -le "$LOW" ]; then new=1
+    fi
+    [ "$new" = "$want" ] || echo "charging=$new at ${v} uV at rest, ${t} mC"
+    want=$new; echo "$want" > "$S"
+    if [ "$want" = 1 ]; then sleep "$EVERY" & else sleep 60 & fi
+    wait $!
 done

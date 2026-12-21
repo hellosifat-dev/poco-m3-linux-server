@@ -8,7 +8,9 @@ ssh USER@172.16.42.1    # USB cable দিয়ে
 ```
 
 - Volume button দিয়ে ট্যাব বদলায়, Power একবার চাপলে screen-এর আলো on/off হয়। Touch কাজ করে না।
-- Power ১ সেকেন্ড চেপে ধরলে menu খোলে: Wi-Fi বদলানো (password-ও button দিয়ে লেখা যায়), setup hotspot, screen-এর আলো, restart, বন্ধ। Volume দিয়ে নড়ে, Power দিয়ে বাছাই, Power চেপে ধরলে বন্ধ।
+- Power ১ সেকেন্ড চেপে ধরলে menu খোলে: Wi-Fi বদলানো (password-ও button দিয়ে লেখা যায়), setup hotspot, screen-এর আলো, কতক্ষণ পরে screen নিভবে, restart, বন্ধ। Restart আর বন্ধ করার আগে প্রশ্ন করে, তাই ভুল করে বন্ধ হয় না।
+- কোনো button না চাপলে ১০ মিনিট পরে screen নিজে নিভে যায়; যেকোনো button চাপলে জ্বলে।
+- Wall charger ব্যবহার করুন। Computer-এর USB থেকে ফোন প্রায় যতটা খরচ করে ততটুকুই পায়, ব্যাটারি ভরে না। Volume দিয়ে নড়ে, Power দিয়ে বাছাই, Power চেপে ধরলে বন্ধ।
 - বাইরে নিয়ে গেলে: চেনা Wi-Fi না পেলে ২ মিনিট পরে ফোন নিজের Wi-Fi খোলে (`PocketLinux-XXXX`)। নাম, password আর QR code Network ট্যাবে দেখা যায়। অন্য ফোন দিয়ে ওটায় ঢুকলে একটা page খোলে, সেখান থেকে নতুন Wi-Fi বেছে password দিন। Computer থেকে: `pocket-wifi add NAME PASSWORD`।
 - `pocket-update` দিলে সব update হয়; `pocket-update --self` দিলে এই project-এর programs-ও।
 - `phone-screen` command দিলে computer থেকে যা লিখবেন, ফোনের screen-এও তা দেখা যাবে।
